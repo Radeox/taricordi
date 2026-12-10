@@ -1,0 +1,15 @@
+services:
+  flutter:
+    build: .
+    working_dir: /app
+    volumes:
+      - .:/app
+      - pub_cache:/root/.pub-cache
+      - gradle_cache:/root/.gradle
+    environment:
+      - PUB_CACHE=/root/.pub-cache
+      - GRADLE_USER_HOME=/root/.gradle
+
+volumes:
+  pub_cache:
+  gradle_cache:

@@ -1,0 +1,15 @@
+{
+  "@@locale": "it",
+  "appTitle": "Taricordi",
+  "unitPills": "pillola/e",
+  "unitTablets": "compressa/e",
+  "unitCapsules": "capsula/e",
+  "unitMl": "ml",
+  "unitDrops": "goccia/e",
+  "unitApplications": "applicazione/i",
+  "unitPuffs": "spruzzo/i",
+  "unitMg": "mg",
+  "unitGrams": "g",
+  "unitSachets": "bustina/e",
+  "unitCustom": "Personalizzato"
+}

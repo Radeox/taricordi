@@ -1,14 +1,19 @@
 ---
 id: SPEC-001
 title: "Project Bootstrap, Core Domain Models & Local Database"
-status: approved
+status: completed
 depends_on: []
 supersedes: null
 refs: []
 created_at: 2026-12-10
-completed_at: null
-test_files: []
+completed_at: 2026-12-10
+test_files:
+  - tests/bootstrap_and_l10n_test.dart
+  - tests/dose_log_repository_test.dart
+  - tests/medicine_repository_test.dart
+  - tests/settings_repository_test.dart
 ---
+
 
 
 # SPEC-001: Project Bootstrap, Core Domain Models & Local Database

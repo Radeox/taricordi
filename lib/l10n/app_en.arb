@@ -1,0 +1,15 @@
+{
+  "@@locale": "en",
+  "appTitle": "Taricordi",
+  "unitPills": "pill(s)",
+  "unitTablets": "tablet(s)",
+  "unitCapsules": "capsule(s)",
+  "unitMl": "ml",
+  "unitDrops": "drop(s)",
+  "unitApplications": "application(s)",
+  "unitPuffs": "puff(s)",
+  "unitMg": "mg",
+  "unitGrams": "g",
+  "unitSachets": "sachet(s)",
+  "unitCustom": "Custom"
+}
