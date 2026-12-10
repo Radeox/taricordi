@@ -42,6 +42,7 @@ class SettingsRepository {
       id: const Value(_singletonId),
       reminderMode: Value(settings.reminderMode.name),
       defaultDelayMinutes: Value(settings.defaultDelayMinutes),
+      reRemindIntervalMinutes: Value(settings.reRemindIntervalMinutes),
       themePreference: Value(settings.themePreference.name),
       localePreference: Value(settings.localePreference.name),
     );
@@ -51,6 +52,7 @@ class SettingsRepository {
     return AppSettings(
       reminderMode: ReminderMode.fromName(row.reminderMode),
       defaultDelayMinutes: row.defaultDelayMinutes,
+      reRemindIntervalMinutes: row.reRemindIntervalMinutes,
       themePreference: ThemePreference.fromName(row.themePreference),
       localePreference: LocalePreference.fromName(row.localePreference),
     );

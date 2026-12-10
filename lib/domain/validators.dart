@@ -204,5 +204,12 @@ class DomainValidators {
         message: 'defaultDelayMinutes must be between 1 and 1440.',
       );
     }
+    if (settings.reRemindIntervalMinutes < 1 || settings.reRemindIntervalMinutes > 1440) {
+      throw const DomainValidationException(
+        code: 'invalid_re_remind_interval_minutes',
+        field: 'reRemindIntervalMinutes',
+        message: 'reRemindIntervalMinutes must be between 1 and 1440.',
+      );
+    }
   }
 }

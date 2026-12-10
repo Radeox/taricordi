@@ -1,0 +1,149 @@
+import 'package:taricordi/domain/schedule_models.dart';
+
+class ExactAlarmPermissionException implements Exception {
+  const ExactAlarmPermissionException([this.message = 'SCHEDULE_EXACT_ALARM permission not granted']);
+  final String message;
+
+  @override
+  String toString() => 'ExactAlarmPermissionException: $message';
+}
+
+class DoseRef {
+  const DoseRef({
+    required this.medicineId,
+    required this.scheduledAt,
+  });
+
+  final int medicineId;
+  final DateTime scheduledAt;
+
+  Map<String, dynamic> toJson() => {
+        'medicineId': medicineId,
+        'scheduledAt': scheduledAt.toUtc().millisecondsSinceEpoch,
+      };
+
+  factory DoseRef.fromJson(Map<String, dynamic> json) {
+    final medId = json['medicineId'];
+    final schedMs = json['scheduledAt'];
+    if (medId is! int || schedMs is! int) {
+      throw const FormatException('Invalid DoseRef JSON');
+    }
+    return DoseRef(
+      medicineId: medId,
+      scheduledAt: DateTime.fromMillisecondsSinceEpoch(schedMs, isUtc: true),
+    );
+  }
+}
+
+class AlarmPayload {
+  const AlarmPayload({
+    required this.notificationId,
+    required this.dueAt,
+    required this.doses,
+  });
+
+  factory AlarmPayload.forGroup({
+    required DateTime dueAt,
+    required List<DoseRef> doses,
+  }) {
+    if (doses.isEmpty) {
+      throw ArgumentError('AlarmPayload must contain at least one DoseRef');
+    }
+    final utcDue = dueAt.toUtc();
+    final minuteEpoch = utcDue.millisecondsSinceEpoch ~/ 60000;
+    final id = (minuteEpoch & 0x7FFFFFFF);
+    return AlarmPayload(
+      notificationId: id == 0 ? 1 : id,
+      dueAt: utcDue,
+      doses: List<DoseRef>.unmodifiable(doses),
+    );
+  }
+
+  final int notificationId;
+  final DateTime dueAt;
+  final List<DoseRef> doses;
+
+  Map<String, dynamic> toJson() => {
+        'notificationId': notificationId,
+        'dueAt': dueAt.toUtc().millisecondsSinceEpoch,
+        'doses': doses.map((d) => d.toJson()).toList(growable: false),
+      };
+
+  factory AlarmPayload.fromJson(Map<String, dynamic> json) {
+    final notificationId = json['notificationId'];
+    final dueAtMs = json['dueAt'];
+    final rawDoses = json['doses'];
+    if (notificationId is! int || dueAtMs is! int || rawDoses is! List || rawDoses.isEmpty) {
+      throw const FormatException('Invalid AlarmPayload JSON');
+    }
+    final doses = rawDoses.map((entry) {
+      if (entry is! Map) {
+        throw const FormatException('Invalid DoseRef entry in AlarmPayload');
+      }
+      return DoseRef.fromJson(Map<String, dynamic>.from(entry));
+    }).toList(growable: false);
+
+    return AlarmPayload(
+      notificationId: notificationId,
+      dueAt: DateTime.fromMillisecondsSinceEpoch(dueAtMs, isUtc: true),
+      doses: List<DoseRef>.unmodifiable(doses),
+    );
+  }
+}
+
+class ActiveReminderItem {
+  const ActiveReminderItem({
+    required this.dose,
+    required this.stockStatus,
+  });
+
+  final ScheduledDose dose;
+  final StockStatus stockStatus;
+}
+
+class ActiveReminderEvent {
+  const ActiveReminderEvent({
+    required this.notificationId,
+    required this.dueAt,
+    required this.items,
+  });
+
+  final int notificationId;
+  final DateTime dueAt;
+  final List<ActiveReminderItem> items;
+}
+
+enum ReminderPermission {
+  notifications,
+  exactAlarms,
+  fullScreenIntent,
+  batteryOptimization,
+}
+
+class PlatformPermissionSnapshot {
+  const PlatformPermissionSnapshot({
+    required this.notificationsGranted,
+    required this.exactAlarmsGranted,
+    required this.fullScreenIntentGranted,
+    required this.batteryOptimizationIgnored,
+  });
+
+  final bool notificationsGranted;
+  final bool exactAlarmsGranted;
+  final bool fullScreenIntentGranted;
+  final bool batteryOptimizationIgnored;
+}
+
+class ReminderHealthStatus {
+  const ReminderHealthStatus({
+    required this.resolvedCount,
+    required this.totalChecks,
+    required this.missingRequirements,
+  });
+
+  final int resolvedCount;
+  final int totalChecks;
+  final Set<ReminderPermission> missingRequirements;
+
+  bool get isFullyReady => missingRequirements.isEmpty;
+}

@@ -185,24 +185,28 @@ class AppSettings {
   const AppSettings({
     this.reminderMode = ReminderMode.lockscreenPopup,
     this.defaultDelayMinutes = 30,
+    this.reRemindIntervalMinutes = 15,
     this.themePreference = ThemePreference.system,
     this.localePreference = LocalePreference.system,
   });
 
   final ReminderMode reminderMode;
   final int defaultDelayMinutes;
+  final int reRemindIntervalMinutes;
   final ThemePreference themePreference;
   final LocalePreference localePreference;
 
   AppSettings copyWith({
     ReminderMode? reminderMode,
     int? defaultDelayMinutes,
+    int? reRemindIntervalMinutes,
     ThemePreference? themePreference,
     LocalePreference? localePreference,
   }) {
     return AppSettings(
       reminderMode: reminderMode ?? this.reminderMode,
       defaultDelayMinutes: defaultDelayMinutes ?? this.defaultDelayMinutes,
+      reRemindIntervalMinutes: reRemindIntervalMinutes ?? this.reRemindIntervalMinutes,
       themePreference: themePreference ?? this.themePreference,
       localePreference: localePreference ?? this.localePreference,
     );
@@ -214,6 +218,7 @@ class AppSettings {
     return other is AppSettings &&
         other.reminderMode == reminderMode &&
         other.defaultDelayMinutes == defaultDelayMinutes &&
+        other.reRemindIntervalMinutes == reRemindIntervalMinutes &&
         other.themePreference == themePreference &&
         other.localePreference == localePreference;
   }
@@ -222,6 +227,7 @@ class AppSettings {
   int get hashCode => Object.hash(
         reminderMode,
         defaultDelayMinutes,
+        reRemindIntervalMinutes,
         themePreference,
         localePreference,
       );

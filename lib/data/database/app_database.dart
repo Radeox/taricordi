@@ -83,6 +83,8 @@ class AppSettingsTable extends Table {
       text().withDefault(const Constant('lockscreenPopup')).named('reminder_mode')();
   IntColumn get defaultDelayMinutes =>
       integer().withDefault(const Constant(30)).named('default_delay_minutes')();
+  IntColumn get reRemindIntervalMinutes =>
+      integer().withDefault(const Constant(15)).named('re_remind_interval_minutes')();
   TextColumn get themePreference =>
       text().withDefault(const Constant('system')).named('theme_preference')();
   TextColumn get localePreference =>
@@ -114,10 +116,15 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (migrator, from, to) async {
+          if (from < 2) {
+            await migrator.addColumn(appSettingsTable, appSettingsTable.reRemindIntervalMinutes);
+          }
+        },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
         },

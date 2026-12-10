@@ -1,7 +1,7 @@
 ---
 id: SPEC-003
 title: "Android Alarm, Lockscreen Popup & Notification Engine"
-status: approved
+status: completed
 depends_on:
   - SPEC-002
 supersedes: null
@@ -9,9 +9,13 @@ refs:
   - specs/SPEC-001-project-bootstrap-core-domain-models-local-database.md
   - specs/SPEC-002-recurrence-schedule-engine-stock-tracking.md
 created_at: 2026-12-10
-completed_at: null
-test_files: []
+completed_at: 2026-12-10
+test_files:
+  - tests/alarm_payload_and_manifest_test.dart
+  - tests/reminder_coordinator_test.dart
+  - tests/reminder_health_service_test.dart
 ---
+
 
 
 # SPEC-003: Android Alarm, Lockscreen Popup & Notification Engine

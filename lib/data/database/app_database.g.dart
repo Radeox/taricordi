@@ -2024,6 +2024,18 @@ class $AppSettingsTableTable extends AppSettingsTable
     requiredDuringInsert: false,
     defaultValue: const Constant(30),
   );
+  static const VerificationMeta _reRemindIntervalMinutesMeta =
+      const VerificationMeta('reRemindIntervalMinutes');
+  @override
+  late final GeneratedColumn<int> reRemindIntervalMinutes =
+      GeneratedColumn<int>(
+        're_remind_interval_minutes',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(15),
+      );
   static const VerificationMeta _themePreferenceMeta = const VerificationMeta(
     'themePreference',
   );
@@ -2053,6 +2065,7 @@ class $AppSettingsTableTable extends AppSettingsTable
     id,
     reminderMode,
     defaultDelayMinutes,
+    reRemindIntervalMinutes,
     themePreference,
     localePreference,
   ];
@@ -2086,6 +2099,15 @@ class $AppSettingsTableTable extends AppSettingsTable
         defaultDelayMinutes.isAcceptableOrUnknown(
           data['default_delay_minutes']!,
           _defaultDelayMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('re_remind_interval_minutes')) {
+      context.handle(
+        _reRemindIntervalMinutesMeta,
+        reRemindIntervalMinutes.isAcceptableOrUnknown(
+          data['re_remind_interval_minutes']!,
+          _reRemindIntervalMinutesMeta,
         ),
       );
     }
@@ -2131,6 +2153,11 @@ class $AppSettingsTableTable extends AppSettingsTable
             DriftSqlType.int,
             data['${effectivePrefix}default_delay_minutes'],
           )!,
+      reRemindIntervalMinutes:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}re_remind_interval_minutes'],
+          )!,
       themePreference:
           attachedDatabase.typeMapping.read(
             DriftSqlType.string,
@@ -2154,12 +2181,14 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   final int id;
   final String reminderMode;
   final int defaultDelayMinutes;
+  final int reRemindIntervalMinutes;
   final String themePreference;
   final String localePreference;
   const AppSettingsRow({
     required this.id,
     required this.reminderMode,
     required this.defaultDelayMinutes,
+    required this.reRemindIntervalMinutes,
     required this.themePreference,
     required this.localePreference,
   });
@@ -2169,6 +2198,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     map['id'] = Variable<int>(id);
     map['reminder_mode'] = Variable<String>(reminderMode);
     map['default_delay_minutes'] = Variable<int>(defaultDelayMinutes);
+    map['re_remind_interval_minutes'] = Variable<int>(reRemindIntervalMinutes);
     map['theme_preference'] = Variable<String>(themePreference);
     map['locale_preference'] = Variable<String>(localePreference);
     return map;
@@ -2179,6 +2209,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       id: Value(id),
       reminderMode: Value(reminderMode),
       defaultDelayMinutes: Value(defaultDelayMinutes),
+      reRemindIntervalMinutes: Value(reRemindIntervalMinutes),
       themePreference: Value(themePreference),
       localePreference: Value(localePreference),
     );
@@ -2195,6 +2226,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       defaultDelayMinutes: serializer.fromJson<int>(
         json['defaultDelayMinutes'],
       ),
+      reRemindIntervalMinutes: serializer.fromJson<int>(
+        json['reRemindIntervalMinutes'],
+      ),
       themePreference: serializer.fromJson<String>(json['themePreference']),
       localePreference: serializer.fromJson<String>(json['localePreference']),
     );
@@ -2206,6 +2240,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'id': serializer.toJson<int>(id),
       'reminderMode': serializer.toJson<String>(reminderMode),
       'defaultDelayMinutes': serializer.toJson<int>(defaultDelayMinutes),
+      'reRemindIntervalMinutes': serializer.toJson<int>(
+        reRemindIntervalMinutes,
+      ),
       'themePreference': serializer.toJson<String>(themePreference),
       'localePreference': serializer.toJson<String>(localePreference),
     };
@@ -2215,12 +2252,15 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     int? id,
     String? reminderMode,
     int? defaultDelayMinutes,
+    int? reRemindIntervalMinutes,
     String? themePreference,
     String? localePreference,
   }) => AppSettingsRow(
     id: id ?? this.id,
     reminderMode: reminderMode ?? this.reminderMode,
     defaultDelayMinutes: defaultDelayMinutes ?? this.defaultDelayMinutes,
+    reRemindIntervalMinutes:
+        reRemindIntervalMinutes ?? this.reRemindIntervalMinutes,
     themePreference: themePreference ?? this.themePreference,
     localePreference: localePreference ?? this.localePreference,
   );
@@ -2235,6 +2275,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           data.defaultDelayMinutes.present
               ? data.defaultDelayMinutes.value
               : this.defaultDelayMinutes,
+      reRemindIntervalMinutes:
+          data.reRemindIntervalMinutes.present
+              ? data.reRemindIntervalMinutes.value
+              : this.reRemindIntervalMinutes,
       themePreference:
           data.themePreference.present
               ? data.themePreference.value
@@ -2252,6 +2296,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('id: $id, ')
           ..write('reminderMode: $reminderMode, ')
           ..write('defaultDelayMinutes: $defaultDelayMinutes, ')
+          ..write('reRemindIntervalMinutes: $reRemindIntervalMinutes, ')
           ..write('themePreference: $themePreference, ')
           ..write('localePreference: $localePreference')
           ..write(')'))
@@ -2263,6 +2308,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     id,
     reminderMode,
     defaultDelayMinutes,
+    reRemindIntervalMinutes,
     themePreference,
     localePreference,
   );
@@ -2273,6 +2319,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.id == this.id &&
           other.reminderMode == this.reminderMode &&
           other.defaultDelayMinutes == this.defaultDelayMinutes &&
+          other.reRemindIntervalMinutes == this.reRemindIntervalMinutes &&
           other.themePreference == this.themePreference &&
           other.localePreference == this.localePreference);
 }
@@ -2281,12 +2328,14 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<int> id;
   final Value<String> reminderMode;
   final Value<int> defaultDelayMinutes;
+  final Value<int> reRemindIntervalMinutes;
   final Value<String> themePreference;
   final Value<String> localePreference;
   const AppSettingsTableCompanion({
     this.id = const Value.absent(),
     this.reminderMode = const Value.absent(),
     this.defaultDelayMinutes = const Value.absent(),
+    this.reRemindIntervalMinutes = const Value.absent(),
     this.themePreference = const Value.absent(),
     this.localePreference = const Value.absent(),
   });
@@ -2294,6 +2343,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     this.id = const Value.absent(),
     this.reminderMode = const Value.absent(),
     this.defaultDelayMinutes = const Value.absent(),
+    this.reRemindIntervalMinutes = const Value.absent(),
     this.themePreference = const Value.absent(),
     this.localePreference = const Value.absent(),
   });
@@ -2301,6 +2351,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<int>? id,
     Expression<String>? reminderMode,
     Expression<int>? defaultDelayMinutes,
+    Expression<int>? reRemindIntervalMinutes,
     Expression<String>? themePreference,
     Expression<String>? localePreference,
   }) {
@@ -2309,6 +2360,8 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       if (reminderMode != null) 'reminder_mode': reminderMode,
       if (defaultDelayMinutes != null)
         'default_delay_minutes': defaultDelayMinutes,
+      if (reRemindIntervalMinutes != null)
+        're_remind_interval_minutes': reRemindIntervalMinutes,
       if (themePreference != null) 'theme_preference': themePreference,
       if (localePreference != null) 'locale_preference': localePreference,
     });
@@ -2318,6 +2371,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<int>? id,
     Value<String>? reminderMode,
     Value<int>? defaultDelayMinutes,
+    Value<int>? reRemindIntervalMinutes,
     Value<String>? themePreference,
     Value<String>? localePreference,
   }) {
@@ -2325,6 +2379,8 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
       id: id ?? this.id,
       reminderMode: reminderMode ?? this.reminderMode,
       defaultDelayMinutes: defaultDelayMinutes ?? this.defaultDelayMinutes,
+      reRemindIntervalMinutes:
+          reRemindIntervalMinutes ?? this.reRemindIntervalMinutes,
       themePreference: themePreference ?? this.themePreference,
       localePreference: localePreference ?? this.localePreference,
     );
@@ -2342,6 +2398,11 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
     if (defaultDelayMinutes.present) {
       map['default_delay_minutes'] = Variable<int>(defaultDelayMinutes.value);
     }
+    if (reRemindIntervalMinutes.present) {
+      map['re_remind_interval_minutes'] = Variable<int>(
+        reRemindIntervalMinutes.value,
+      );
+    }
     if (themePreference.present) {
       map['theme_preference'] = Variable<String>(themePreference.value);
     }
@@ -2357,6 +2418,7 @@ class AppSettingsTableCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('id: $id, ')
           ..write('reminderMode: $reminderMode, ')
           ..write('defaultDelayMinutes: $defaultDelayMinutes, ')
+          ..write('reRemindIntervalMinutes: $reRemindIntervalMinutes, ')
           ..write('themePreference: $themePreference, ')
           ..write('localePreference: $localePreference')
           ..write(')'))
@@ -3997,6 +4059,7 @@ typedef $$AppSettingsTableTableCreateCompanionBuilder =
       Value<int> id,
       Value<String> reminderMode,
       Value<int> defaultDelayMinutes,
+      Value<int> reRemindIntervalMinutes,
       Value<String> themePreference,
       Value<String> localePreference,
     });
@@ -4005,6 +4068,7 @@ typedef $$AppSettingsTableTableUpdateCompanionBuilder =
       Value<int> id,
       Value<String> reminderMode,
       Value<int> defaultDelayMinutes,
+      Value<int> reRemindIntervalMinutes,
       Value<String> themePreference,
       Value<String> localePreference,
     });
@@ -4030,6 +4094,11 @@ class $$AppSettingsTableTableFilterComposer
 
   ColumnFilters<int> get defaultDelayMinutes => $composableBuilder(
     column: $table.defaultDelayMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reRemindIntervalMinutes => $composableBuilder(
+    column: $table.reRemindIntervalMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4068,6 +4137,11 @@ class $$AppSettingsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get reRemindIntervalMinutes => $composableBuilder(
+    column: $table.reRemindIntervalMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get themePreference => $composableBuilder(
     column: $table.themePreference,
     builder: (column) => ColumnOrderings(column),
@@ -4098,6 +4172,11 @@ class $$AppSettingsTableTableAnnotationComposer
 
   GeneratedColumn<int> get defaultDelayMinutes => $composableBuilder(
     column: $table.defaultDelayMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reRemindIntervalMinutes => $composableBuilder(
+    column: $table.reRemindIntervalMinutes,
     builder: (column) => column,
   );
 
@@ -4159,12 +4238,14 @@ class $$AppSettingsTableTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> reminderMode = const Value.absent(),
                 Value<int> defaultDelayMinutes = const Value.absent(),
+                Value<int> reRemindIntervalMinutes = const Value.absent(),
                 Value<String> themePreference = const Value.absent(),
                 Value<String> localePreference = const Value.absent(),
               }) => AppSettingsTableCompanion(
                 id: id,
                 reminderMode: reminderMode,
                 defaultDelayMinutes: defaultDelayMinutes,
+                reRemindIntervalMinutes: reRemindIntervalMinutes,
                 themePreference: themePreference,
                 localePreference: localePreference,
               ),
@@ -4173,12 +4254,14 @@ class $$AppSettingsTableTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> reminderMode = const Value.absent(),
                 Value<int> defaultDelayMinutes = const Value.absent(),
+                Value<int> reRemindIntervalMinutes = const Value.absent(),
                 Value<String> themePreference = const Value.absent(),
                 Value<String> localePreference = const Value.absent(),
               }) => AppSettingsTableCompanion.insert(
                 id: id,
                 reminderMode: reminderMode,
                 defaultDelayMinutes: defaultDelayMinutes,
+                reRemindIntervalMinutes: reRemindIntervalMinutes,
                 themePreference: themePreference,
                 localePreference: localePreference,
               ),
