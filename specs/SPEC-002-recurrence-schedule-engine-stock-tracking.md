@@ -1,16 +1,20 @@
 ---
 id: SPEC-002
 title: "Recurrence, Schedule Engine & Stock Tracking"
-status: approved
+status: completed
 depends_on:
   - SPEC-001
 supersedes: null
 refs:
   - specs/SPEC-001-project-bootstrap-core-domain-models-local-database.md
 created_at: 2026-12-10
-completed_at: null
-test_files: []
+completed_at: 2026-12-10
+test_files:
+  - tests/dose_action_service_test.dart
+  - tests/schedule_engine_test.dart
+  - tests/stock_service_test.dart
 ---
+
 
 
 # SPEC-002: Recurrence, Schedule Engine & Stock Tracking

@@ -79,6 +79,55 @@ class DoseLogRepository {
     return rows.map(_mapRow).toList(growable: false);
   }
 
+  Future<DoseLog?> getLogForOccurrence(int medicineId, DateTime scheduledAt) async {
+    final scheduledMs = scheduledAt.toUtc().millisecondsSinceEpoch;
+    final row = await (_db.select(_db.doseLogs)
+          ..where((l) => l.medicineId.equals(medicineId) & l.scheduledAt.equals(scheduledMs)))
+        .getSingleOrNull();
+    return row == null ? null : _mapRow(row);
+  }
+
+  Future<void> deleteDoseLog(int medicineId, DateTime scheduledAt) async {
+    final scheduledMs = scheduledAt.toUtc().millisecondsSinceEpoch;
+    await (_db.delete(_db.doseLogs)
+          ..where((l) => l.medicineId.equals(medicineId) & l.scheduledAt.equals(scheduledMs)))
+        .go();
+  }
+
+  Future<List<DoseLog>> getLogsAffectingRange(DateTime start, DateTime end) async {
+    final startMs = start.toUtc().millisecondsSinceEpoch;
+    final endMs = end.toUtc().millisecondsSinceEpoch;
+
+    final rows = await (_db.select(_db.doseLogs)
+          ..where(
+            (l) =>
+                (l.scheduledAt.isBiggerOrEqualValue(startMs) &
+                    l.scheduledAt.isSmallerThanValue(endMs)) |
+                (l.status.equals(DoseStatus.delayed.name) &
+                    l.delayedUntil.isBiggerOrEqualValue(startMs) &
+                    l.delayedUntil.isSmallerThanValue(endMs)),
+          )
+          ..orderBy([(l) => OrderingTerm.asc(l.scheduledAt)]))
+        .get();
+    return rows.map(_mapRow).toList(growable: false);
+  }
+
+  Future<List<DoseLog>> getDelayedLogsAfter(DateTime after, DateTime until) async {
+    final afterMs = after.toUtc().millisecondsSinceEpoch;
+    final untilMs = until.toUtc().millisecondsSinceEpoch;
+
+    final rows = await (_db.select(_db.doseLogs)
+          ..where(
+            (l) =>
+                l.status.equals(DoseStatus.delayed.name) &
+                l.delayedUntil.isBiggerThanValue(afterMs) &
+                l.delayedUntil.isSmallerOrEqualValue(untilMs),
+          )
+          ..orderBy([(l) => OrderingTerm.asc(l.delayedUntil)]))
+        .get();
+    return rows.map(_mapRow).toList(growable: false);
+  }
+
   DoseLog _mapRow(DoseLogRow row) {
     return DoseLog(
       id: row.id,
