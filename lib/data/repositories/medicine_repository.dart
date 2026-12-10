@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:taricordi/data/database/app_database.dart';
 import 'package:taricordi/domain/enums.dart';
@@ -8,6 +10,13 @@ class MedicineRepository {
   MedicineRepository(this._db);
 
   final AppDatabase _db;
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+
+  void _notifyChanged() {
+    if (!_changes.isClosed) {
+      _changes.add(null);
+    }
+  }
 
   Future<int> createMedicine(
     MedicineDraft draft,
@@ -16,15 +25,15 @@ class MedicineRepository {
     DomainValidators.validateMedicineDraft(draft, slots);
 
     final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
-    return _db.transaction(() async {
-      final medId = await _db.into(_db.medicines).insert(
+    final medId = await _db.transaction(() async {
+      final id = await _db.into(_db.medicines).insert(
             _draftToCompanion(draft, createdAtMs: nowMs, updatedAtMs: nowMs),
           );
 
       for (final slot in slots) {
         await _db.into(_db.doseScheduleSlots).insert(
               DoseScheduleSlotsCompanion.insert(
-                medicineId: medId,
+                medicineId: id,
                 hour: slot.hour,
                 minute: slot.minute,
                 quantity: slot.quantity,
@@ -32,8 +41,10 @@ class MedicineRepository {
             );
       }
 
-      return medId;
+      return id;
     });
+    _notifyChanged();
+    return medId;
   }
 
   Future<MedicineWithSlots?> getMedicineById(int id) async {
@@ -66,29 +77,28 @@ class MedicineRepository {
   }
 
   Stream<List<MedicineWithSlots>> watchAllMedicines() {
-    final query = _db.select(_db.medicines).join([
-      leftOuterJoin(
-        _db.doseScheduleSlots,
-        _db.doseScheduleSlots.medicineId.equalsExp(_db.medicines.id),
-      ),
-    ]);
+    late final StreamController<List<MedicineWithSlots>> controller;
+    StreamSubscription<void>? sub;
 
-    return query.watch().map((joinedRows) {
-      final medMap = <int, MedicineRow>{};
-      final slotsByMed = <int, List<DoseScheduleSlotRow>>{};
-
-      for (final row in joinedRows) {
-        final med = row.readTable(_db.medicines);
-        medMap[med.id] = med;
-        final slot = row.readTableOrNull(_db.doseScheduleSlots);
-        if (slot != null) {
-          slotsByMed.putIfAbsent(med.id, () => []).add(slot);
-        }
+    Future<void> emitCurrent() async {
+      if (controller.isClosed) return;
+      final list = await getAllMedicines();
+      if (!controller.isClosed) {
+        controller.add(list);
       }
+    }
 
-      final allSlots = slotsByMed.values.expand((e) => e).toList();
-      return _combineAndSort(medMap.values.toList(), allSlots);
-    });
+    controller = StreamController<List<MedicineWithSlots>>(
+      onListen: () {
+        emitCurrent();
+        sub = _changes.stream.listen((_) => emitCurrent());
+      },
+      onCancel: () async {
+        await sub?.cancel();
+      },
+    );
+
+    return controller.stream;
   }
 
   Future<void> updateMedicine(
@@ -123,6 +133,7 @@ class MedicineRepository {
             );
       }
     });
+    _notifyChanged();
   }
 
   Future<void> setPaused(int id, bool isPaused) async {
@@ -135,6 +146,7 @@ class MedicineRepository {
     if (updated == 0) {
       throw StateError('Medicine $id not found');
     }
+    _notifyChanged();
   }
 
   Future<void> updateStock(
@@ -157,10 +169,12 @@ class MedicineRepository {
     if (updated == 0) {
       throw StateError('Medicine $id not found');
     }
+    _notifyChanged();
   }
 
   Future<void> deleteMedicine(int id) async {
     await (_db.delete(_db.medicines)..where((m) => m.id.equals(id))).go();
+    _notifyChanged();
   }
 
   List<MedicineWithSlots> _combineAndSort(

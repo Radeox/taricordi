@@ -11,5 +11,127 @@
   "unitMg": "mg",
   "unitGrams": "g",
   "unitSachets": "bustina/e",
-  "unitCustom": "Personalizzato"
+  "unitCustom": "Personalizzato",
+  "tabToday": "Oggi",
+  "tabMedicines": "Farmaci",
+  "tabSettings": "Impostazioni",
+  "today": "Oggi",
+  "resolvedTasks": "Compiti risolti",
+  "noDosesForDay": "Nessun farmaco programmato per questo giorno",
+  "noMedicinesYet": "Nessun farmaco salvato",
+  "addMedicine": "Aggiungi farmaco",
+  "editMedicine": "Modifica farmaco",
+  "medicineDetails": "Dettagli farmaco",
+  "nameLabel": "Nome farmaco",
+  "unitLabel": "Unità",
+  "customUnitLabel": "Unità personalizzata",
+  "notesLabel": "Consigli sull'assunzione (opzionale)",
+  "recurrenceLabel": "Frequenza",
+  "recurrenceDaily": "Ogni giorno",
+  "recurrenceEveryXDays": "Ogni X giorni",
+  "recurrenceWeekdays": "Giorni specifici",
+  "recurrenceMonthly": "Mensile",
+  "intervalDaysLabel": "Ogni quanti giorni",
+  "dayOfMonthLabel": "Giorno del mese (1-31)",
+  "startDateLabel": "Data di inizio",
+  "endDateLabel": "Data di fine (opzionale)",
+  "noEndDate": "Senza data di fine",
+  "doseTimesLabel": "Orari promemoria",
+  "addTimeSlot": "Aggiungi orario",
+  "quantityLabel": "Quantità",
+  "stockSection": "Scorte",
+  "trackStockLabel": "Monitora scorte rimanenti",
+  "currentStockLabel": "Scorte attuali",
+  "lowStockThresholdLabel": "Soglia avviso scorte basse",
+  "lowStockBannerTitle": "Scorte in esaurimento",
+  "runsOutInDays": "Finirà tra {days} giorni",
+  "@runsOutInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "outOfStock": "Scorte esaurite",
+  "remainingStock": "{qty} rimanenti",
+  "@remainingStock": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "refill": "Rifornisci",
+  "refillAmountLabel": "Quantità da aggiungere",
+  "confirm": "Conferma",
+  "skip": "Salta",
+  "delay": "Posticipa",
+  "undo": "Annulla",
+  "cancel": "Annulla",
+  "save": "Salva",
+  "delete": "Elimina",
+  "pauseReminders": "Sospendi promemoria",
+  "resumeReminders": "Riprendi promemoria",
+  "pausedBadge": "Sospeso",
+  "deleteMedicineConfirmTitle": "Eliminare il farmaco?",
+  "deleteMedicineConfirmBody": "Verranno eliminati il farmaco, la programmazione e lo storico.",
+  "overdue": "In ritardo",
+  "taken": "Assunto",
+  "skipped": "Saltato",
+  "delayed": "Posticipato",
+  "reminderModeSection": "Modalità promemoria",
+  "lockscreenPopupMode": "Popup schermata di blocco",
+  "standardNotificationMode": "Notifica standard",
+  "timingSection": "Tempistiche promemoria",
+  "defaultDelayLabel": "Posticipo predefinito (minuti)",
+  "reRemindIntervalLabel": "Ripeti se chiuso/ignorato (minuti)",
+  "reRemindHelper": "Si riattiva automaticamente finché non confermi o salti",
+  "appearanceSection": "Aspetto",
+  "themeSystem": "Sistema",
+  "themeLight": "Chiaro",
+  "themeDark": "Scuro",
+  "languageSection": "Lingua",
+  "languageSystem": "Sistema",
+  "languageEnglish": "English",
+  "languageItalian": "Italiano",
+  "permissionsSection": "Permessi dispositivo",
+  "healthWarningTitle": "I tuoi promemoria potrebbero non funzionare",
+  "healthWarningProgress": "Risolto: {resolved} di {total}",
+  "@healthWarningProgress": {
+    "placeholders": {
+      "resolved": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "permNotifications": "Notifiche",
+  "permExactAlarms": "Allarmi precisi",
+  "permFullScreenIntent": "Popup schermata di blocco",
+  "permBatteryOptimization": "Ignora ottimizzazione batteria",
+  "permGranted": "Attivo",
+  "permFix": "Configura",
+  "lockscreenHeader": "{count} farmaco/i per le {time}",
+  "@lockscreenHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "openApp": "Apri Taricordi",
+  "noteHint": "Aggiungi nota (opzionale)",
+  "delayMinutesLabel": "{minutes} minuti dopo",
+  "@delayMinutesLabel": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
 }

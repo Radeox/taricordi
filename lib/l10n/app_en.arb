@@ -11,5 +11,127 @@
   "unitMg": "mg",
   "unitGrams": "g",
   "unitSachets": "sachet(s)",
-  "unitCustom": "Custom"
+  "unitCustom": "Custom",
+  "tabToday": "Today",
+  "tabMedicines": "Medicines",
+  "tabSettings": "Settings",
+  "today": "Today",
+  "resolvedTasks": "Resolved tasks",
+  "noDosesForDay": "No medications scheduled for this day",
+  "noMedicinesYet": "No medicines yet",
+  "addMedicine": "Add medicine",
+  "editMedicine": "Edit medicine",
+  "medicineDetails": "Medicine details",
+  "nameLabel": "Medicine name",
+  "unitLabel": "Unit",
+  "customUnitLabel": "Custom unit",
+  "notesLabel": "Intake notes (optional)",
+  "recurrenceLabel": "Frequency",
+  "recurrenceDaily": "Every day",
+  "recurrenceEveryXDays": "Every X days",
+  "recurrenceWeekdays": "Specific days",
+  "recurrenceMonthly": "Monthly",
+  "intervalDaysLabel": "Every how many days",
+  "dayOfMonthLabel": "Day of month (1-31)",
+  "startDateLabel": "Start date",
+  "endDateLabel": "End date (optional)",
+  "noEndDate": "No end date",
+  "doseTimesLabel": "Reminder times",
+  "addTimeSlot": "Add time",
+  "quantityLabel": "Quantity",
+  "stockSection": "Stock tracking",
+  "trackStockLabel": "Track remaining stock",
+  "currentStockLabel": "Current stock",
+  "lowStockThresholdLabel": "Low stock alert threshold",
+  "lowStockBannerTitle": "Low stock alert",
+  "runsOutInDays": "Runs out in {days} days",
+  "@runsOutInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "outOfStock": "Out of stock",
+  "remainingStock": "{qty} remaining",
+  "@remainingStock": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "refill": "Refill",
+  "refillAmountLabel": "Amount to add",
+  "confirm": "Confirm",
+  "skip": "Skip",
+  "delay": "Delay",
+  "undo": "Undo",
+  "cancel": "Cancel",
+  "save": "Save",
+  "delete": "Delete",
+  "pauseReminders": "Pause reminders",
+  "resumeReminders": "Resume reminders",
+  "pausedBadge": "Paused",
+  "deleteMedicineConfirmTitle": "Delete medicine?",
+  "deleteMedicineConfirmBody": "This will remove the medicine, its schedule, and its history.",
+  "overdue": "Overdue",
+  "taken": "Taken",
+  "skipped": "Skipped",
+  "delayed": "Delayed",
+  "reminderModeSection": "Reminder delivery",
+  "lockscreenPopupMode": "Lockscreen popup",
+  "standardNotificationMode": "Standard notification",
+  "timingSection": "Reminder timing",
+  "defaultDelayLabel": "Default delay (minutes)",
+  "reRemindIntervalLabel": "Re-remind on dismiss (minutes)",
+  "reRemindHelper": "Re-arms automatically if dismissed or swiped until confirmed or skipped",
+  "appearanceSection": "Appearance",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "languageSection": "Language",
+  "languageSystem": "System",
+  "languageEnglish": "English",
+  "languageItalian": "Italiano",
+  "permissionsSection": "Device readiness & permissions",
+  "healthWarningTitle": "Reminders may not fire reliably",
+  "healthWarningProgress": "Resolved: {resolved} of {total}",
+  "@healthWarningProgress": {
+    "placeholders": {
+      "resolved": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "permNotifications": "Notifications",
+  "permExactAlarms": "Exact alarms",
+  "permFullScreenIntent": "Lockscreen popup (Full-screen intent)",
+  "permBatteryOptimization": "Ignore battery optimization",
+  "permGranted": "Granted",
+  "permFix": "Fix",
+  "lockscreenHeader": "{count} dose(s) for {time}",
+  "@lockscreenHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "openApp": "Open Taricordi",
+  "noteHint": "Add note (optional)",
+  "delayMinutesLabel": "{minutes} min later",
+  "@delayMinutesLabel": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
 }

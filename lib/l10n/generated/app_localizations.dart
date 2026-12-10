@@ -166,6 +166,492 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom'**
   String get unitCustom;
+
+  /// No description provided for @tabToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get tabToday;
+
+  /// No description provided for @tabMedicines.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicines'**
+  String get tabMedicines;
+
+  /// No description provided for @tabSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get tabSettings;
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// No description provided for @resolvedTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved tasks'**
+  String get resolvedTasks;
+
+  /// No description provided for @noDosesForDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No medications scheduled for this day'**
+  String get noDosesForDay;
+
+  /// No description provided for @noMedicinesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No medicines yet'**
+  String get noMedicinesYet;
+
+  /// No description provided for @addMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add medicine'**
+  String get addMedicine;
+
+  /// No description provided for @editMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit medicine'**
+  String get editMedicine;
+
+  /// No description provided for @medicineDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine details'**
+  String get medicineDetails;
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine name'**
+  String get nameLabel;
+
+  /// No description provided for @unitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get unitLabel;
+
+  /// No description provided for @customUnitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom unit'**
+  String get customUnitLabel;
+
+  /// No description provided for @notesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Intake notes (optional)'**
+  String get notesLabel;
+
+  /// No description provided for @recurrenceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get recurrenceLabel;
+
+  /// No description provided for @recurrenceDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get recurrenceDaily;
+
+  /// No description provided for @recurrenceEveryXDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Every X days'**
+  String get recurrenceEveryXDays;
+
+  /// No description provided for @recurrenceWeekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'Specific days'**
+  String get recurrenceWeekdays;
+
+  /// No description provided for @recurrenceMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get recurrenceMonthly;
+
+  /// No description provided for @intervalDaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Every how many days'**
+  String get intervalDaysLabel;
+
+  /// No description provided for @dayOfMonthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Day of month (1-31)'**
+  String get dayOfMonthLabel;
+
+  /// No description provided for @startDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start date'**
+  String get startDateLabel;
+
+  /// No description provided for @endDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End date (optional)'**
+  String get endDateLabel;
+
+  /// No description provided for @noEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No end date'**
+  String get noEndDate;
+
+  /// No description provided for @doseTimesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder times'**
+  String get doseTimesLabel;
+
+  /// No description provided for @addTimeSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add time'**
+  String get addTimeSlot;
+
+  /// No description provided for @quantityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get quantityLabel;
+
+  /// No description provided for @stockSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock tracking'**
+  String get stockSection;
+
+  /// No description provided for @trackStockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Track remaining stock'**
+  String get trackStockLabel;
+
+  /// No description provided for @currentStockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current stock'**
+  String get currentStockLabel;
+
+  /// No description provided for @lowStockThresholdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock alert threshold'**
+  String get lowStockThresholdLabel;
+
+  /// No description provided for @lowStockBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock alert'**
+  String get lowStockBannerTitle;
+
+  /// No description provided for @runsOutInDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs out in {days} days'**
+  String runsOutInDays(int days);
+
+  /// No description provided for @outOfStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get outOfStock;
+
+  /// No description provided for @remainingStock.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} remaining'**
+  String remainingStock(String qty);
+
+  /// No description provided for @refill.
+  ///
+  /// In en, this message translates to:
+  /// **'Refill'**
+  String get refill;
+
+  /// No description provided for @refillAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to add'**
+  String get refillAmountLabel;
+
+  /// No description provided for @confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @delay.
+  ///
+  /// In en, this message translates to:
+  /// **'Delay'**
+  String get delay;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @pauseReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause reminders'**
+  String get pauseReminders;
+
+  /// No description provided for @resumeReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume reminders'**
+  String get resumeReminders;
+
+  /// No description provided for @pausedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get pausedBadge;
+
+  /// No description provided for @deleteMedicineConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete medicine?'**
+  String get deleteMedicineConfirmTitle;
+
+  /// No description provided for @deleteMedicineConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will remove the medicine, its schedule, and its history.'**
+  String get deleteMedicineConfirmBody;
+
+  /// No description provided for @overdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get overdue;
+
+  /// No description provided for @taken.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken'**
+  String get taken;
+
+  /// No description provided for @skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get skipped;
+
+  /// No description provided for @delayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delayed'**
+  String get delayed;
+
+  /// No description provided for @reminderModeSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder delivery'**
+  String get reminderModeSection;
+
+  /// No description provided for @lockscreenPopupMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Lockscreen popup'**
+  String get lockscreenPopupMode;
+
+  /// No description provided for @standardNotificationMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard notification'**
+  String get standardNotificationMode;
+
+  /// No description provided for @timingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder timing'**
+  String get timingSection;
+
+  /// No description provided for @defaultDelayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Default delay (minutes)'**
+  String get defaultDelayLabel;
+
+  /// No description provided for @reRemindIntervalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-remind on dismiss (minutes)'**
+  String get reRemindIntervalLabel;
+
+  /// No description provided for @reRemindHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-arms automatically if dismissed or swiped until confirmed or skipped'**
+  String get reRemindHelper;
+
+  /// No description provided for @appearanceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearanceSection;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @languageSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageSection;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get languageSystem;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @languageItalian.
+  ///
+  /// In en, this message translates to:
+  /// **'Italiano'**
+  String get languageItalian;
+
+  /// No description provided for @permissionsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Device readiness & permissions'**
+  String get permissionsSection;
+
+  /// No description provided for @healthWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders may not fire reliably'**
+  String get healthWarningTitle;
+
+  /// No description provided for @healthWarningProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved: {resolved} of {total}'**
+  String healthWarningProgress(int resolved, int total);
+
+  /// No description provided for @permNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get permNotifications;
+
+  /// No description provided for @permExactAlarms.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact alarms'**
+  String get permExactAlarms;
+
+  /// No description provided for @permFullScreenIntent.
+  ///
+  /// In en, this message translates to:
+  /// **'Lockscreen popup (Full-screen intent)'**
+  String get permFullScreenIntent;
+
+  /// No description provided for @permBatteryOptimization.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore battery optimization'**
+  String get permBatteryOptimization;
+
+  /// No description provided for @permGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Granted'**
+  String get permGranted;
+
+  /// No description provided for @permFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix'**
+  String get permFix;
+
+  /// No description provided for @lockscreenHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} dose(s) for {time}'**
+  String lockscreenHeader(int count, String time);
+
+  /// No description provided for @openApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Taricordi'**
+  String get openApp;
+
+  /// No description provided for @noteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add note (optional)'**
+  String get noteHint;
+
+  /// No description provided for @delayMinutesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min later'**
+  String delayMinutesLabel(int minutes);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

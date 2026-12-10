@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:taricordi/data/database/app_database.dart';
 import 'package:taricordi/domain/enums.dart';
@@ -9,6 +11,7 @@ class SettingsRepository {
 
   static const int _singletonId = 1;
   final AppDatabase _db;
+  final StreamController<AppSettings> _changes = StreamController<AppSettings>.broadcast();
 
   Future<AppSettings> getSettings() async {
     final row = await (_db.select(_db.appSettingsTable)
@@ -25,9 +28,32 @@ class SettingsRepository {
   }
 
   Stream<AppSettings> watchSettings() {
-    return (_db.select(_db.appSettingsTable)..where((s) => s.id.equals(_singletonId)))
-        .watchSingleOrNull()
-        .map((row) => row == null ? const AppSettings() : _mapRow(row));
+    late final StreamController<AppSettings> controller;
+    StreamSubscription<AppSettings>? sub;
+
+    Future<void> emitInitial() async {
+      if (controller.isClosed) return;
+      final row = await (_db.select(_db.appSettingsTable)
+            ..where((s) => s.id.equals(_singletonId)))
+          .getSingleOrNull();
+      if (!controller.isClosed) {
+        controller.add(row == null ? const AppSettings() : _mapRow(row));
+      }
+    }
+
+    controller = StreamController<AppSettings>(
+      onListen: () {
+        emitInitial();
+        sub = _changes.stream.listen((value) {
+          if (!controller.isClosed) controller.add(value);
+        });
+      },
+      onCancel: () async {
+        await sub?.cancel();
+      },
+    );
+
+    return controller.stream;
   }
 
   Future<void> updateSettings(AppSettings settings) async {
@@ -35,6 +61,9 @@ class SettingsRepository {
     await _db.into(_db.appSettingsTable).insertOnConflictUpdate(
           _toCompanion(settings),
         );
+    if (!_changes.isClosed) {
+      _changes.add(settings);
+    }
   }
 
   AppSettingsTableCompanion _toCompanion(AppSettings settings) {

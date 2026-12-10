@@ -1,7 +1,7 @@
 ---
 id: SPEC-004
 title: "Liquid Glass UI, Navigation & Lockscreen Reminder Overlay"
-status: approved
+status: completed
 depends_on:
   - SPEC-003
 supersedes: null
@@ -10,9 +10,15 @@ refs:
   - specs/SPEC-002-recurrence-schedule-engine-stock-tracking.md
   - specs/SPEC-003-android-alarm-lockscreen-popup-notification-engine.md
 created_at: 2026-12-10
-completed_at: null
-test_files: []
+completed_at: 2026-12-10
+test_files:
+  - tests/calendar_screen_test.dart
+  - tests/lockscreen_reminder_screen_test.dart
+  - tests/medicines_flow_test.dart
+  - tests/navigation_and_theme_test.dart
+  - tests/settings_screen_test.dart
 ---
+
 
 
 # SPEC-004: Liquid Glass UI, Navigation & Lockscreen Reminder Overlay
