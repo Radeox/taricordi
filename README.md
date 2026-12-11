@@ -1,16 +1,48 @@
-# taricordi
+<p align="center">
+  <img src="assets/taricordi.png" alt="Taricordi Icon" width="110" />
+</p>
 
-A new Flutter project.
+<h1 align="center">Taricordi</h1>
 
-## Getting Started
+<p align="center">
+  <strong>Taricordi</strong> = <em>"T'aricordi?"</em> (<em>"Do you remember?"</em>)
+</p>
 
-This project is a starting point for a Flutter application.
+<p align="center">
+  A lightweight, offline-first Android medication reminder built with Flutter and a Liquid Glass UI.
+</p>
 
-A few resources to get you started if this is your first Flutter project:
+---
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## What It Does
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- **Flexible Scheduling**: Daily, every X days, specific weekdays, or monthly schedules with multiple daily dose times and custom units.
+- **Reliable Android Alarms**: Exact alarms with optional full-screen lockscreen popups or standard notifications, plus automatic re-remind if dismissed until confirmed or skipped.
+- **Stock Tracking**: Automatically decrements remaining stock on dose confirmation, flags low stock, and estimates days remaining.
+- **Liquid Glass UI**: Light and Dark themes with subtle animated ambient color clouds, floating glass navigation, and English / Italian localization.
+- **100% Local & Private**: All data stays on-device in SQLite (Drift) with no accounts or cloud tracking.
+
+## Screenshots
+
+### Light Mode
+<p align="center">
+  <img src="assets/screenshot_01.png" alt="Today - Light" width="240" />
+  <img src="assets/screenshot_02.png" alt="Medicines - Light" width="240" />
+  <img src="assets/screenshot_03.png" alt="Settings - Light" width="240" />
+</p>
+
+### Dark Mode
+<p align="center">
+  <img src="assets/screenshot_04.png" alt="Today - Dark" width="240" />
+  <img src="assets/screenshot_05.png" alt="Medicines - Dark" width="240" />
+</p>
+
+## Development
+
+```bash
+# Run analyzer & tests (via Docker)
+docker compose run --rm flutter sh -c "flutter analyze && flutter test tests/"
+
+# Build signed release bundle (requires android/key.properties & keystore)
+docker compose run --rm flutter flutter build appbundle --release
+```
