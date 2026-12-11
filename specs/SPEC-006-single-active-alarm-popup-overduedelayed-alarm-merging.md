@@ -1,7 +1,7 @@
 ---
 id: SPEC-006
 title: "Single Active Alarm Popup & Overdue/Delayed Alarm Merging"
-status: approved
+status: completed
 depends_on:
   - SPEC-005
 supersedes: SPEC-005
@@ -10,9 +10,12 @@ refs:
   - specs/SPEC-004-liquid-glass-ui-navigation-lockscreen-reminder-overlay.md
   - specs/SPEC-005-json-backup-importexport-external-links-lockscreen-snooze-polish.md
 created_at: 2026-12-11
-completed_at: null
-test_files: []
+completed_at: 2026-12-11
+test_files:
+  - tests/overdue_alarm_merging_test.dart
+  - tests/single_active_popup_test.dart
 ---
+
 
 
 # SPEC-006: Single Active Alarm Popup & Overdue/Delayed Alarm Merging

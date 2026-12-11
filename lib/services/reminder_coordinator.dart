@@ -70,21 +70,18 @@ class ReminderCoordinator {
       final reRemindAt = referenceNow.add(Duration(minutes: settings.reRemindIntervalMinutes));
       if (nextGroup == null || reRemindAt.isBefore(nextGroup.dueAt)) {
         targetDueAt = reRemindAt;
-        targetDoses = overdueToday;
-      } else if (nextGroup.dueAt.isBefore(reRemindAt)) {
-        targetDueAt = nextGroup.dueAt;
-        targetDoses = nextGroup.doses;
+        targetDoses = _mergeAndSortDoses(overdueToday);
       } else {
         targetDueAt = nextGroup.dueAt;
-        final merged = <String, ScheduledDose>{};
-        for (final d in [...overdueToday, ...nextGroup.doses]) {
-          merged['${d.medicine.id}:${d.scheduledAt.toUtc().millisecondsSinceEpoch}'] = d;
+        if (_isSameLocalDay(nextGroup.dueAt, referenceNow)) {
+          targetDoses = _mergeAndSortDoses([...overdueToday, ...nextGroup.doses]);
+        } else {
+          targetDoses = _mergeAndSortDoses(nextGroup.doses);
         }
-        targetDoses = merged.values.toList(growable: false);
       }
     } else {
       targetDueAt = nextGroup!.dueAt;
-      targetDoses = nextGroup.doses;
+      targetDoses = _mergeAndSortDoses(nextGroup.doses);
     }
 
     final summary = targetDoses
@@ -120,8 +117,8 @@ class ReminderCoordinator {
     DateTime? now,
     bool alreadyNotified = false,
   }) async {
-    final referenceNow = now ?? DateTime.now();
-    final activeItems = <ActiveReminderItem>[];
+    final referenceNow = (now ?? DateTime.now()).toLocal();
+    final resolvedDoses = <String, ScheduledDose>{};
 
     for (final ref in payload.doses) {
       final medWithSlots = await _medicineRepo.getMedicineById(ref.medicineId);
@@ -153,8 +150,23 @@ class ReminderCoordinator {
         continue;
       }
 
+      resolvedDoses['${matched.medicine.id}:${matched.scheduledAt.toUtc().millisecondsSinceEpoch}'] =
+          matched;
+    }
+
+    final overdueToday = await _scheduleEngine.getOverdueDosesForDay(now: referenceNow);
+    for (final overdue in overdueToday) {
+      resolvedDoses['${overdue.medicine.id}:${overdue.scheduledAt.toUtc().millisecondsSinceEpoch}'] =
+          overdue;
+    }
+
+    final mergedDoses = _mergeAndSortDoses(resolvedDoses.values);
+    final activeItems = <ActiveReminderItem>[];
+    for (final dose in mergedDoses) {
+      final medWithSlots = await _medicineRepo.getMedicineById(dose.medicine.id);
+      if (medWithSlots == null || medWithSlots.medicine.isPaused) continue;
       final stockStatus = _stockService.computeStockStatus(medWithSlots, now: referenceNow);
-      activeItems.add(ActiveReminderItem(dose: matched, stockStatus: stockStatus));
+      activeItems.add(ActiveReminderItem(dose: dose, stockStatus: stockStatus));
     }
 
     if (activeItems.isNotEmpty) {
@@ -204,6 +216,27 @@ class ReminderCoordinator {
         await handleActionDismiss(payload.doses, notificationId: notificationId, now: now);
         break;
     }
+  }
+
+  bool _isSameLocalDay(DateTime a, DateTime b) {
+    final la = a.toLocal();
+    final lb = b.toLocal();
+    return la.year == lb.year && la.month == lb.month && la.day == lb.day;
+  }
+
+  List<ScheduledDose> _mergeAndSortDoses(Iterable<ScheduledDose> doses) {
+    final merged = <String, ScheduledDose>{};
+    for (final d in doses) {
+      merged['${d.medicine.id}:${d.scheduledAt.toUtc().millisecondsSinceEpoch}'] = d;
+    }
+    final list = merged.values.toList()
+      ..sort((a, b) {
+        final t = a.effectiveDueAt.compareTo(b.effectiveDueAt);
+        if (t != 0) return t;
+        final n = a.medicine.name.toLowerCase().compareTo(b.medicine.name.toLowerCase());
+        return n != 0 ? n : a.medicine.id.compareTo(b.medicine.id);
+      });
+    return List<ScheduledDose>.unmodifiable(list);
   }
 
   String _formatQuantity(double value) {

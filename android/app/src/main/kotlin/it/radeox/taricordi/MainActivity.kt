@@ -160,6 +160,7 @@ class MainActivity : FlutterActivity() {
                     val id = call.argument<Int>("notificationId") ?: 1
                     val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                     nm.cancel(id)
+                    AlarmHelper.clearActiveNotificationIdIfMatches(this, id)
                     updateLockscreenDisplay(false)
                     result.success(null)
                 }

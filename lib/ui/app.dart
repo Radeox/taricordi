@@ -27,7 +27,9 @@ class _TaricordiAppState extends ConsumerState<TaricordiApp> with WidgetsBinding
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   StreamSubscription<ActiveReminderEvent>? _reminderSub;
   AlarmPlatformGateway? _gateway;
+  Route<void>? _activeLockscreenRoute;
   int? _activeLockscreenNotificationId;
+  List<String>? _activeLockscreenDoseKeys;
 
   @override
   void initState() {
@@ -93,23 +95,69 @@ class _TaricordiAppState extends ConsumerState<TaricordiApp> with WidgetsBinding
     }
   }
 
+  List<String> _doseKeysFor(ActiveReminderEvent event) {
+    return event.items
+        .map((i) => '${i.dose.medicine.id}:${i.dose.scheduledAt.toUtc().millisecondsSinceEpoch}')
+        .toList(growable: false);
+  }
+
+  bool _sameKeys(List<String>? a, List<String> b) {
+    if (a == null || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
   void _onActiveReminder(ActiveReminderEvent event) {
     final nav = _navigatorKey.currentState;
     if (nav == null) return;
-    if (_activeLockscreenNotificationId == event.notificationId) return;
+
+    final newKeys = _doseKeysFor(event);
+    final existingRoute = _activeLockscreenRoute;
+    final hasActiveRoute = existingRoute != null && existingRoute.isActive;
+
+    if (hasActiveRoute &&
+        _activeLockscreenNotificationId == event.notificationId &&
+        _sameKeys(_activeLockscreenDoseKeys, newKeys)) {
+      return;
+    }
+
+    final previousNotificationId = _activeLockscreenNotificationId;
+    if (hasActiveRoute &&
+        previousNotificationId != null &&
+        previousNotificationId != event.notificationId) {
+      unawaited(_gateway?.cancelNotification(previousNotificationId));
+    }
+
+    final newRoute = MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => LockscreenReminderScreen(event: event),
+    );
+
+    _activeLockscreenRoute = newRoute;
     _activeLockscreenNotificationId = event.notificationId;
-    nav
-        .push(
-          MaterialPageRoute<void>(
-            fullscreenDialog: true,
-            builder: (_) => LockscreenReminderScreen(event: event),
-          ),
-        )
-        .whenComplete(() {
-          if (_activeLockscreenNotificationId == event.notificationId) {
-            _activeLockscreenNotificationId = null;
-          }
-        });
+    _activeLockscreenDoseKeys = newKeys;
+
+    final Future<void> routeFuture;
+    if (hasActiveRoute) {
+      if (existingRoute.isCurrent) {
+        routeFuture = nav.pushReplacement<void, void>(newRoute);
+      } else {
+        nav.removeRoute(existingRoute);
+        routeFuture = nav.push<void>(newRoute);
+      }
+    } else {
+      routeFuture = nav.push<void>(newRoute);
+    }
+
+    routeFuture.whenComplete(() {
+      if (identical(_activeLockscreenRoute, newRoute)) {
+        _activeLockscreenRoute = null;
+        _activeLockscreenNotificationId = null;
+        _activeLockscreenDoseKeys = null;
+      }
+    });
   }
 
   @override

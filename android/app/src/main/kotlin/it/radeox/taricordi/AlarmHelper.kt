@@ -18,6 +18,7 @@ object AlarmHelper {
     private const val KEY_TRIGGER_AT_MILLIS = "scheduled_trigger_at_millis"
     private const val KEY_PAYLOAD_JSON = "scheduled_payload_json"
     private const val KEY_PENDING_ACTIONS = "pending_notification_actions"
+    private const val KEY_ACTIVE_NOTIFICATION_ID = "active_notification_id"
 
     fun ensureNotificationChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -215,6 +216,7 @@ object AlarmHelper {
             .setAutoCancel(false)
             .build()
 
+        replaceActiveNotificationId(context, notificationId)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(notificationId, notification)
     }
@@ -305,8 +307,27 @@ object AlarmHelper {
             .setAutoCancel(true)
             .build()
 
+        replaceActiveNotificationId(context, notificationId)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(notificationId, notification)
+    }
+
+    fun replaceActiveNotificationId(context: Context, notificationId: Int) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val previousId = prefs.getInt(KEY_ACTIVE_NOTIFICATION_ID, -1)
+        if (previousId > 0 && previousId != notificationId) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.cancel(previousId)
+        }
+        prefs.edit().putInt(KEY_ACTIVE_NOTIFICATION_ID, notificationId).apply()
+    }
+
+    fun clearActiveNotificationIdIfMatches(context: Context, notificationId: Int) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val currentId = prefs.getInt(KEY_ACTIVE_NOTIFICATION_ID, -1)
+        if (currentId == notificationId) {
+            prefs.edit().remove(KEY_ACTIVE_NOTIFICATION_ID).apply()
+        }
     }
 
     fun restorePersistedAlarm(context: Context) {

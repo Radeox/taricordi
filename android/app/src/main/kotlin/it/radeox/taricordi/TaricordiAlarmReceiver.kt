@@ -66,6 +66,7 @@ class TaricordiAlarmReceiver : BroadcastReceiver() {
                 if (notificationId > 0) {
                     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                     nm.cancel(notificationId)
+                    AlarmHelper.clearActiveNotificationIdIfMatches(context, notificationId)
                 }
                 val channel = MainActivity.activeMethodChannel
                 if (MainActivity.isDartReady && channel != null) {
