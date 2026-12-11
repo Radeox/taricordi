@@ -92,10 +92,7 @@ void main() {
       // Delayed dose card shows its note
       expect(find.text('Took after lunch'), findsOneWidget);
 
-      // Expand Resolved section -> shows note on MedTakenNote, nothing extra for MedNoNote
-      await tester.tap(find.byKey(const Key('resolved_section_toggle')));
-      await tester.pumpAndSettle();
-
+      // Resolved section is expanded by default -> shows note on MedTakenNote, nothing extra for MedNoNote
       expect(find.text('Half tablet'), findsOneWidget);
       // Only 2 note icons total (1 for delayed, 1 for resolved with note; 0 for MedNoNote)
       expect(find.byIcon(Icons.sticky_note_2_outlined), findsNWidgets(2));
