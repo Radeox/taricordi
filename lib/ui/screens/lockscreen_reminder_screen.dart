@@ -171,16 +171,22 @@ class _LockscreenReminderScreenState extends ConsumerState<LockscreenReminderScr
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                TextButton(
-                  key: const Key('lockscreen_delay_default'),
-                  onPressed: () => _handleDelay(null),
-                  child: Text(l10n.delayMinutesLabel(settings.defaultDelayMinutes)),
+                const SizedBox(height: 16),
+                Text(
+                  l10n.snoozeTitle,
+                  key: const Key('lockscreen_snooze_title'),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
+                const SizedBox(height: 8),
                 Wrap(
                   alignment: WrapAlignment.center,
                   spacing: 8,
-                  children: ReminderCoordinator.delayPresets.map((preset) {
+                  children: ReminderCoordinator.snoozePresetsFor(settings.defaultDelayMinutes)
+                      .map((preset) {
                     return ActionChip(
                       key: Key('lockscreen_delay_${preset.inMinutes}m'),
                       label: Text('${preset.inMinutes}m'),

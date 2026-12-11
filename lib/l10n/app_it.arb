@@ -134,5 +134,31 @@
       }
     }
   },
-  "settingsSaved": "Impostazioni salvate"
+  "settingsSaved": "Impostazioni salvate",
+  "backupSection": "Backup e Dati",
+  "importJson": "Importa JSON",
+  "exportJson": "Esporta JSON",
+  "backupExportSuccess": "Backup esportato",
+  "backupImportSuccess": "Importati {imported} farmaci ({skipped} saltati)",
+  "@backupImportSuccess": {
+    "placeholders": {
+      "imported": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "backupImportError": "Impossibile importare il backup: {reason}",
+  "@backupImportError": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyPolicy": "Privacy Policy",
+  "sourceCode": "Codice Sorgente",
+  "snoozeTitle": "Posticipa"
 }

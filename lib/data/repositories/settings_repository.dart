@@ -10,8 +10,13 @@ class SettingsRepository {
   SettingsRepository(this._db);
 
   static const int _singletonId = 1;
+  static final Expando<StreamController<AppSettings>> _changesByDb =
+      Expando<StreamController<AppSettings>>('settings_changes');
+
   final AppDatabase _db;
-  final StreamController<AppSettings> _changes = StreamController<AppSettings>.broadcast();
+
+  StreamController<AppSettings> get _changes =>
+      _changesByDb[_db] ??= StreamController<AppSettings>.broadcast();
 
   Future<AppSettings> getSettings() async {
     final row = await (_db.select(_db.appSettingsTable)

@@ -8,10 +8,12 @@ import 'package:taricordi/domain/models.dart';
 import 'package:taricordi/domain/schedule_models.dart';
 import 'package:taricordi/services/alarm_platform_gateway.dart';
 import 'package:taricordi/services/dose_action_service.dart';
+import 'package:taricordi/services/medicine_backup_service.dart';
 import 'package:taricordi/services/reminder_coordinator.dart';
 import 'package:taricordi/services/reminder_health_service.dart';
 import 'package:taricordi/services/schedule_engine.dart';
 import 'package:taricordi/services/stock_service.dart';
+import 'package:taricordi/services/system_actions_gateway.dart';
 
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
@@ -61,6 +63,10 @@ final alarmPlatformGatewayProvider = Provider<AlarmPlatformGateway>((ref) {
   return AndroidAlarmPlatformGateway();
 });
 
+final systemActionsGatewayProvider = Provider<SystemActionsGateway>((ref) {
+  return AndroidSystemActionsGateway();
+});
+
 final reminderCoordinatorProvider = Provider<ReminderCoordinator>((ref) {
   final coordinator = ReminderCoordinator(
     gateway: ref.watch(alarmPlatformGatewayProvider),
@@ -72,6 +78,14 @@ final reminderCoordinatorProvider = Provider<ReminderCoordinator>((ref) {
   );
   ref.onDispose(coordinator.dispose);
   return coordinator;
+});
+
+final medicineBackupServiceProvider = Provider<MedicineBackupService>((ref) {
+  return MedicineBackupService(
+    database: ref.watch(appDatabaseProvider),
+    medicineRepository: ref.watch(medicineRepositoryProvider),
+    reminderCoordinator: ref.watch(reminderCoordinatorProvider),
+  );
 });
 
 final reminderHealthServiceProvider = Provider<ReminderHealthService>((ref) {

@@ -227,6 +227,24 @@ class ScheduleEngine {
     return groups.first;
   }
 
+  Future<List<ScheduledDose>> getOverdueDosesForDay({
+    required DateTime now,
+  }) async {
+    final localNow = now.toLocal();
+    final todayStart = DateTime(localNow.year, localNow.month, localNow.day);
+    final rangeEnd = localNow.add(const Duration(milliseconds: 1));
+    final doses = await getDosesForRange(todayStart, rangeEnd, now: localNow);
+    return doses
+        .where(
+          (d) =>
+              !d.medicine.isPaused &&
+              (d.status == ScheduledDoseStatus.pending ||
+                  d.status == ScheduledDoseStatus.delayed) &&
+              !d.effectiveDueAt.isAfter(localNow),
+        )
+        .toList(growable: false);
+  }
+
   bool _matchesRecurrenceDay(Medicine med, DateTime startDate, DateTime candidateDate) {
     final daysDelta = _calendarDaysBetween(startDate, candidateDate);
     if (daysDelta < 0) return false;

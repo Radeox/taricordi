@@ -134,5 +134,31 @@
       }
     }
   },
-  "settingsSaved": "Settings saved"
+  "settingsSaved": "Settings saved",
+  "backupSection": "Backup & Data",
+  "importJson": "Import JSON",
+  "exportJson": "Export JSON",
+  "backupExportSuccess": "Backup exported",
+  "backupImportSuccess": "Imported {imported} medicines ({skipped} skipped)",
+  "@backupImportSuccess": {
+    "placeholders": {
+      "imported": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "backupImportError": "Could not import backup: {reason}",
+  "@backupImportError": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyPolicy": "Privacy Policy",
+  "sourceCode": "Source Code",
+  "snoozeTitle": "Snooze"
 }

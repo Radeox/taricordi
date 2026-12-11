@@ -31,6 +31,15 @@ class ReminderCoordinator {
     Duration(hours: 1),
   ];
 
+  static List<Duration> snoozePresetsFor(int defaultDelayMinutes) {
+    final minutes = <int>{10, 30, 60};
+    if (defaultDelayMinutes > 0) {
+      minutes.add(defaultDelayMinutes);
+    }
+    final sorted = minutes.toList()..sort();
+    return sorted.map((m) => Duration(minutes: m)).toList(growable: false);
+  }
+
   final AlarmPlatformGateway _gateway;
   final ScheduleEngine _scheduleEngine;
   final DoseActionService _doseActionService;
@@ -44,21 +53,47 @@ class ReminderCoordinator {
   Stream<ActiveReminderEvent> get activeReminderStream => _activeReminderController.stream;
 
   Future<bool> resyncNextAlarm({DateTime? now}) async {
-    final referenceNow = now ?? DateTime.now();
+    final referenceNow = (now ?? DateTime.now()).toLocal();
+    final overdueToday = await _scheduleEngine.getOverdueDosesForDay(now: referenceNow);
     final nextGroup = await _scheduleEngine.getNextPendingDoseGroup(after: referenceNow);
-    if (nextGroup == null) {
+
+    if (overdueToday.isEmpty && nextGroup == null) {
       await _gateway.cancelScheduledAlarm();
       return true;
     }
 
     final settings = await _settingsRepo.getSettings();
-    final summary = nextGroup.doses
+    late final DateTime targetDueAt;
+    late final List<ScheduledDose> targetDoses;
+
+    if (overdueToday.isNotEmpty) {
+      final reRemindAt = referenceNow.add(Duration(minutes: settings.reRemindIntervalMinutes));
+      if (nextGroup == null || reRemindAt.isBefore(nextGroup.dueAt)) {
+        targetDueAt = reRemindAt;
+        targetDoses = overdueToday;
+      } else if (nextGroup.dueAt.isBefore(reRemindAt)) {
+        targetDueAt = nextGroup.dueAt;
+        targetDoses = nextGroup.doses;
+      } else {
+        targetDueAt = nextGroup.dueAt;
+        final merged = <String, ScheduledDose>{};
+        for (final d in [...overdueToday, ...nextGroup.doses]) {
+          merged['${d.medicine.id}:${d.scheduledAt.toUtc().millisecondsSinceEpoch}'] = d;
+        }
+        targetDoses = merged.values.toList(growable: false);
+      }
+    } else {
+      targetDueAt = nextGroup!.dueAt;
+      targetDoses = nextGroup.doses;
+    }
+
+    final summary = targetDoses
         .map((d) => '${d.medicine.name} (${_formatQuantity(d.expectedQuantity)})')
         .join(', ');
 
     final payload = AlarmPayload.forGroup(
-      dueAt: nextGroup.dueAt,
-      doses: nextGroup.doses
+      dueAt: targetDueAt,
+      doses: targetDoses
           .map(
             (d) => DoseRef(
               medicineId: d.medicine.id,
@@ -146,7 +181,7 @@ class ReminderCoordinator {
       await _gateway.cancelNotification(payload.notificationId);
     }
 
-    await resyncNextAlarm(now: payload.dueAt.toLocal());
+    await resyncNextAlarm(now: referenceNow);
   }
 
   Future<void> handlePlatformNotificationAction(

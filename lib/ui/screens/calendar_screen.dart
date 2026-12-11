@@ -618,6 +618,7 @@ class _DoseCard extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                    _DoseNoteRow(note: dose.log?.note),
                   ],
                 ),
               ),
@@ -669,6 +670,7 @@ class _ResolvedDoseCard extends StatelessWidget {
                   '${formatTimeHm(dose.scheduledAt.hour, dose.scheduledAt.minute)} • ${isTaken ? l10n.taken : l10n.skipped}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                _DoseNoteRow(note: dose.log?.note),
               ],
             ),
           ),
@@ -676,6 +678,43 @@ class _ResolvedDoseCard extends StatelessWidget {
             key: Key('undo_dose_${dose.medicine.id}'),
             onPressed: onUndo,
             child: Text(l10n.undo),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DoseNoteRow extends StatelessWidget {
+  const _DoseNoteRow({required this.note});
+
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = note?.trim();
+    if (trimmed == null || trimmed.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.sticky_note_2_outlined, size: 13, color: color),
+          ),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Text(
+              trimmed,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: color,
+                    fontStyle: FontStyle.italic,
+                  ),
+            ),
           ),
         ],
       ),

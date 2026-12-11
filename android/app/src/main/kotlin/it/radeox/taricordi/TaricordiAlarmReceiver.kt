@@ -53,6 +53,7 @@ class TaricordiAlarmReceiver : BroadcastReceiver() {
                         try {
                             wakeLock.acquire(5_000L)
                             AlarmHelper.showNotificationFromPayload(context, payloadJson)
+                            AlarmHelper.scheduleFallbackReRemindIfNeeded(context, payloadJson)
                         } finally {
                             if (wakeLock.isHeld) {
                                 wakeLock.release()

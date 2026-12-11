@@ -1,8 +1,10 @@
 package it.radeox.taricordi
 
 import android.Manifest
+import android.app.Activity
 import android.app.AlarmManager
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -21,6 +23,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     companion object {
         const val CHANNEL_NAME = "it.radeox.taricordi/alarms"
+        const val SYSTEM_CHANNEL_NAME = "it.radeox.taricordi/system"
         const val ALARM_CHANNEL_ID = "taricordi_alarm_channel"
         const val NOTIFICATION_CHANNEL_ID = "taricordi_notification_channel"
         const val ALARM_REQUEST_CODE = 9001
@@ -29,6 +32,8 @@ class MainActivity : FlutterActivity() {
         const val EXTRA_FROM_LOCKSCREEN_ALARM = "extra_from_lockscreen_alarm"
         const val EXTRA_ALREADY_NOTIFIED = "extra_already_notified"
         private const val REQ_POST_NOTIFICATIONS = 4001
+        private const val REQ_EXPORT_JSON = 4002
+        private const val REQ_IMPORT_JSON = 4003
 
         @Volatile
         var activeMethodChannel: MethodChannel? = null
@@ -41,6 +46,9 @@ class MainActivity : FlutterActivity() {
     }
 
     private var pendingAlarmEvent: Map<String, Any?>? = null
+    private var pendingExportResult: MethodChannel.Result? = null
+    private var pendingExportContent: String? = null
+    private var pendingImportResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -164,6 +172,123 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 else -> result.notImplemented()
+            }
+        }
+
+        val systemChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SYSTEM_CHANNEL_NAME)
+        systemChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "exportJsonFile" -> {
+                    val fileName = call.argument<String>("fileName") ?: "taricordi-backup.json"
+                    val content = call.argument<String>("content") ?: "{}"
+                    if (pendingExportResult != null) {
+                        result.error("BUSY", "Another export is already in progress", null)
+                        return@setMethodCallHandler
+                    }
+                    pendingExportResult = result
+                    pendingExportContent = content
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "application/json"
+                        putExtra(Intent.EXTRA_TITLE, fileName)
+                    }
+                    try {
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(intent, REQ_EXPORT_JSON)
+                    } catch (e: ActivityNotFoundException) {
+                        pendingExportResult = null
+                        pendingExportContent = null
+                        result.success(false)
+                    }
+                }
+                "pickJsonFileContent" -> {
+                    if (pendingImportResult != null) {
+                        result.error("BUSY", "Another import is already in progress", null)
+                        return@setMethodCallHandler
+                    }
+                    pendingImportResult = result
+                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                        putExtra(
+                            Intent.EXTRA_MIME_TYPES,
+                            arrayOf("application/json", "text/plain", "application/octet-stream")
+                        )
+                    }
+                    try {
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(intent, REQ_IMPORT_JSON)
+                    } catch (e: ActivityNotFoundException) {
+                        pendingImportResult = null
+                        result.success(null)
+                    }
+                }
+                "openExternalUrl" -> {
+                    val url = call.argument<String>("url")
+                    if (url.isNullOrBlank()) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            REQ_EXPORT_JSON -> {
+                val res = pendingExportResult
+                val content = pendingExportContent
+                pendingExportResult = null
+                pendingExportContent = null
+                if (res == null) return
+                val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
+                if (uri == null || content == null) {
+                    res.success(false)
+                    return
+                }
+                try {
+                    contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(content.toByteArray(Charsets.UTF_8))
+                        out.flush()
+                    } ?: run {
+                        res.success(false)
+                        return
+                    }
+                    res.success(true)
+                } catch (e: Exception) {
+                    res.error("EXPORT_FAILED", e.message, null)
+                }
+            }
+            REQ_IMPORT_JSON -> {
+                val res = pendingImportResult
+                pendingImportResult = null
+                if (res == null) return
+                val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
+                if (uri == null) {
+                    res.success(null)
+                    return
+                }
+                try {
+                    val text = contentResolver.openInputStream(uri)?.use { input ->
+                        input.bufferedReader(Charsets.UTF_8).readText()
+                    }
+                    res.success(text)
+                } catch (e: Exception) {
+                    res.error("IMPORT_FAILED", e.message, null)
+                }
             }
         }
     }

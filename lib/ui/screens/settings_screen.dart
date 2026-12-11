@@ -264,6 +264,67 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 );
               },
             ),
+            const SizedBox(height: 20),
+            _SectionHeader(
+              icon: Icons.swap_vert_rounded,
+              title: l10n.backupSection,
+            ),
+            GlassSurface(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('backup_import_button'),
+                      onPressed: _handleImport,
+                      icon: const Icon(Icons.file_upload_outlined, size: 18),
+                      label: Text(l10n.importJson),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const Key('backup_export_button'),
+                      onPressed: _handleExport,
+                      icon: const Icon(Icons.file_download_outlined, size: 18),
+                      label: Text(l10n.exportJson),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TextButton(
+                  key: const Key('settings_privacy_policy_link'),
+                  onPressed: () => ref.read(systemActionsGatewayProvider).openExternalUrl(
+                        'https://github.com/Radeox/taricordi/blob/main/PRIVACY_POLICY.md',
+                      ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                    textStyle: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  child: Text(l10n.privacyPolicy),
+                ),
+                Text(
+                  '·',
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+                TextButton(
+                  key: const Key('settings_source_code_link'),
+                  onPressed: () => ref
+                      .read(systemActionsGatewayProvider)
+                      .openExternalUrl('https://github.com/Radeox/taricordi'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                    textStyle: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  child: Text(l10n.sourceCode),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -328,6 +389,74 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     } on DomainValidationException catch (e) {
       setState(() => _timingError = e.message);
     }
+  }
+
+  Future<void> _handleExport() async {
+    final now = ref.read(clockProvider)();
+    final dateStamp =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final jsonContent = await ref.read(medicineBackupServiceProvider).exportToJson(now: now);
+    final saved = await ref.read(systemActionsGatewayProvider).exportJsonFile(
+          suggestedFileName: 'taricordi-backup-$dateStamp.json',
+          jsonContent: jsonContent,
+        );
+    if (!mounted || !saved) return;
+    final l10n = AppLocalizations.of(context)!;
+    _showToast(l10n.backupExportSuccess);
+  }
+
+  Future<void> _handleImport() async {
+    final content = await ref.read(systemActionsGatewayProvider).pickJsonFileContent();
+    if (!mounted || content == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final now = ref.read(clockProvider)();
+      final result = await ref.read(medicineBackupServiceProvider).importFromJson(
+            content,
+            now: now,
+          );
+      if (!mounted) return;
+      ref.read(calendarRefreshTickProvider.notifier).state++;
+      _showToast(l10n.backupImportSuccess(result.importedCount, result.skippedDuplicates));
+    } on DomainValidationException catch (e) {
+      if (!mounted) return;
+      _showToast(l10n.backupImportError(e.message), isError: true);
+    }
+  }
+
+  void _showToast(String message, {bool isError = false}) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, 96),
+        duration: const Duration(seconds: 2),
+        shape: RoundedRectangleBorder(
+          borderRadius: GlassTokens.inputBorderRadius,
+        ),
+        backgroundColor: isError ? Theme.of(context).colorScheme.error : LiquidGlassTheme.onAccent,
+        content: Row(
+          children: [
+            Icon(
+              isError ? Icons.error_outline_rounded : Icons.check_circle_rounded,
+              color: isError ? Colors.white : LiquidGlassTheme.accent,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

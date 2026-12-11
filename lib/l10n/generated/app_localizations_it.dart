@@ -299,4 +299,35 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsSaved => 'Impostazioni salvate';
+
+  @override
+  String get backupSection => 'Backup e Dati';
+
+  @override
+  String get importJson => 'Importa JSON';
+
+  @override
+  String get exportJson => 'Esporta JSON';
+
+  @override
+  String get backupExportSuccess => 'Backup esportato';
+
+  @override
+  String backupImportSuccess(int imported, int skipped) {
+    return 'Importati $imported farmaci ($skipped saltati)';
+  }
+
+  @override
+  String backupImportError(String reason) {
+    return 'Impossibile importare il backup: $reason';
+  }
+
+  @override
+  String get privacyPolicy => 'Privacy Policy';
+
+  @override
+  String get sourceCode => 'Codice Sorgente';
+
+  @override
+  String get snoozeTitle => 'Posticipa';
 }

@@ -1,7 +1,7 @@
 ---
 id: SPEC-005
 title: "JSON Backup Import/Export, External Links & Lockscreen Snooze Polish"
-status: approved
+status: completed
 depends_on:
   - SPEC-004
 supersedes: null
@@ -9,9 +9,15 @@ refs:
   - specs/SPEC-001-project-bootstrap-core-domain-models-local-database.md
   - specs/SPEC-004-liquid-glass-ui-navigation-lockscreen-reminder-overlay.md
 created_at: 2026-12-11
-completed_at: null
-test_files: []
+completed_at: 2026-12-11
+test_files:
+  - tests/calendar_dose_notes_test.dart
+  - tests/lockscreen_snooze_polish_test.dart
+  - tests/medicine_backup_service_test.dart
+  - tests/overdue_re_remind_test.dart
+  - tests/settings_backup_and_links_test.dart
 ---
+
 
 
 # SPEC-005: JSON Backup Import/Export, External Links & Lockscreen Snooze Polish

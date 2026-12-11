@@ -299,4 +299,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSaved => 'Settings saved';
+
+  @override
+  String get backupSection => 'Backup & Data';
+
+  @override
+  String get importJson => 'Import JSON';
+
+  @override
+  String get exportJson => 'Export JSON';
+
+  @override
+  String get backupExportSuccess => 'Backup exported';
+
+  @override
+  String backupImportSuccess(int imported, int skipped) {
+    return 'Imported $imported medicines ($skipped skipped)';
+  }
+
+  @override
+  String backupImportError(String reason) {
+    return 'Could not import backup: $reason';
+  }
+
+  @override
+  String get privacyPolicy => 'Privacy Policy';
+
+  @override
+  String get sourceCode => 'Source Code';
+
+  @override
+  String get snoozeTitle => 'Snooze';
 }
