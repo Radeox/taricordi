@@ -132,8 +132,8 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(events.length, equals(1));
 
-      // Next day's 19:30 alarm is already chained
-      expect(gateway.scheduledAlarms.last.dueAt.toLocal(), equals(DateTime(2026, 6, 2, 19, 30)));
+      // Unanswered alarm auto-arms re-remind after default reRemindIntervalMinutes (15m)
+      expect(gateway.scheduledAlarms.last.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 19, 45)));
       await sub.cancel();
     });
 
@@ -163,7 +163,7 @@ void main() {
 
       expect(gateway.shownStandardNotifications.length, equals(1));
       expect(gateway.shownLockscreenAlarms, isEmpty);
-      expect(gateway.scheduledAlarms.last.dueAt.toLocal(), equals(DateTime(2026, 6, 2, 19, 30)));
+      expect(gateway.scheduledAlarms.last.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 19, 45)));
     });
 
     // Covers: SPEC-003 AC-5
@@ -430,8 +430,8 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(events.length, equals(1));
       expect(events.single.items.single.dose.medicine.id, equals(m1));
-      // Next day's alarm is chained
-      expect(gateway.scheduledAlarms.last.dueAt.toLocal(), equals(DateTime(2026, 6, 2, 19, 30)));
+      // Unanswered alarm auto-arms re-remind (15m)
+      expect(gateway.scheduledAlarms.last.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 19, 45)));
       await sub.cancel();
     });
 
