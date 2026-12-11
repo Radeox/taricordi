@@ -323,7 +323,8 @@ void main() {
 
       await coordinator.handleSystemResync(now: DateTime(2026, 6, 1, 21, 0));
       expect(gateway.scheduledAlarms.length, equals(1));
-      expect(gateway.scheduledAlarms.single.dueAt.toLocal(), equals(DateTime(2026, 6, 2, 8, 0)));
+      // June 1 08:00 is overdue today -> re-remind armed for 21:00 + 15m
+      expect(gateway.scheduledAlarms.single.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 21, 15)));
     });
 
     // Covers: SPEC-003 AC-11
