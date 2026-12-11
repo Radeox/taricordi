@@ -5,7 +5,7 @@ import 'package:taricordi/domain/models.dart';
 import 'package:taricordi/l10n/generated/app_localizations.dart';
 import 'package:taricordi/providers/app_providers.dart';
 import 'package:taricordi/services/reminder_coordinator.dart';
-import 'package:taricordi/ui/theme/liquid_glass_theme.dart';
+import 'package:taricordi/ui/widgets/ambient_cloud_background.dart';
 import 'package:taricordi/ui/widgets/glass_surface.dart';
 import 'package:taricordi/ui/widgets/ui_helpers.dart';
 
@@ -46,8 +46,7 @@ class _LockscreenReminderScreenState extends ConsumerState<LockscreenReminderScr
     final localDue = widget.event.dueAt.toLocal();
     final dueTimeText = formatTimeHm(localDue.hour, localDue.minute);
 
-    return Container(
-      decoration: LiquidGlassTheme.backgroundDecoration(Theme.of(context).brightness),
+    return AmbientCloudBackground(
       child: Scaffold(
         body: SafeArea(
           child: Padding(
@@ -116,9 +115,7 @@ class _LockscreenReminderScreenState extends ConsumerState<LockscreenReminderScr
                               ],
                               Row(
                                 children: [
-                                  CircleAvatar(
-                                    child: Icon(iconForMedicine(item.dose.medicine.icon)),
-                                  ),
+                                  GlassIconBadge(icon: iconForMedicine(item.dose.medicine.icon)),
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
@@ -149,7 +146,6 @@ class _LockscreenReminderScreenState extends ConsumerState<LockscreenReminderScr
                         controller: _noteController,
                         decoration: InputDecoration(
                           hintText: l10n.noteHint,
-                          border: const OutlineInputBorder(),
                         ),
                       ),
                     ],

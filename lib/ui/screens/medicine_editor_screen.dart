@@ -5,7 +5,7 @@ import 'package:taricordi/domain/exceptions.dart';
 import 'package:taricordi/domain/models.dart';
 import 'package:taricordi/l10n/generated/app_localizations.dart';
 import 'package:taricordi/providers/app_providers.dart';
-import 'package:taricordi/ui/theme/liquid_glass_theme.dart';
+import 'package:taricordi/ui/widgets/ambient_cloud_background.dart';
 import 'package:taricordi/ui/widgets/glass_surface.dart';
 import 'package:taricordi/ui/widgets/ui_helpers.dart';
 
@@ -118,8 +118,7 @@ class _MedicineEditorScreenState extends ConsumerState<MedicineEditorScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return Container(
-      decoration: LiquidGlassTheme.backgroundDecoration(Theme.of(context).brightness),
+    return AmbientCloudBackground(
       child: Scaffold(
         appBar: AppBar(
           title: Text(widget.existing == null ? l10n.addMedicine : l10n.editMedicine),
@@ -155,7 +154,6 @@ class _MedicineEditorScreenState extends ConsumerState<MedicineEditorScreen> {
                     controller: _nameController,
                     decoration: InputDecoration(
                       labelText: l10n.nameLabel,
-                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -177,7 +175,6 @@ class _MedicineEditorScreenState extends ConsumerState<MedicineEditorScreen> {
                     menuMaxHeight: 360,
                     decoration: InputDecoration(
                       labelText: l10n.unitLabel,
-                      border: const OutlineInputBorder(),
                     ),
                     items: [
                       MeasurementUnit.pills,
@@ -203,7 +200,6 @@ class _MedicineEditorScreenState extends ConsumerState<MedicineEditorScreen> {
                       controller: _customUnitController,
                       decoration: InputDecoration(
                         labelText: l10n.customUnitLabel,
-                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ],
@@ -213,7 +209,6 @@ class _MedicineEditorScreenState extends ConsumerState<MedicineEditorScreen> {
                     controller: _notesController,
                     decoration: InputDecoration(
                       labelText: l10n.notesLabel,
-                      border: const OutlineInputBorder(),
                     ),
                   ),
                 ],
@@ -266,7 +261,6 @@ class _MedicineEditorScreenState extends ConsumerState<MedicineEditorScreen> {
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
                         labelText: l10n.intervalDaysLabel,
-                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ],
@@ -300,7 +294,6 @@ class _MedicineEditorScreenState extends ConsumerState<MedicineEditorScreen> {
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
                         labelText: l10n.dayOfMonthLabel,
-                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ],
@@ -387,7 +380,6 @@ class _MedicineEditorScreenState extends ConsumerState<MedicineEditorScreen> {
                             decoration: InputDecoration(
                               labelText: l10n.quantityLabel,
                               isDense: true,
-                              border: const OutlineInputBorder(),
                             ),
                           ),
                         ),
@@ -446,7 +438,6 @@ class _MedicineEditorScreenState extends ConsumerState<MedicineEditorScreen> {
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
                         labelText: l10n.currentStockLabel,
-                        border: const OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -456,7 +447,6 @@ class _MedicineEditorScreenState extends ConsumerState<MedicineEditorScreen> {
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
                         labelText: l10n.lowStockThresholdLabel,
-                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ],

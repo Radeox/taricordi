@@ -6,6 +6,7 @@ import 'package:taricordi/domain/schedule_models.dart';
 import 'package:taricordi/l10n/generated/app_localizations.dart';
 import 'package:taricordi/providers/app_providers.dart';
 import 'package:taricordi/services/reminder_coordinator.dart';
+import 'package:taricordi/ui/theme/liquid_glass_theme.dart';
 import 'package:taricordi/ui/widgets/glass_surface.dart';
 import 'package:taricordi/ui/widgets/ui_helpers.dart';
 
@@ -127,7 +128,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                     ? Theme.of(context).colorScheme.primary
                                     : Colors.transparent,
                                 border: isToday && !isSelected
-                                    ? Border.all(color: Theme.of(context).colorScheme.primary)
+                                    ? Border.all(
+                                        color: LiquidGlassTheme.readableAccent(context),
+                                        width: 1.5,
+                                      )
                                     : null,
                               ),
                               child: Text(
@@ -306,6 +310,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: Theme.of(ctx).colorScheme.onSurface.withValues(alpha: 0.18),
+                    borderRadius: GlassTokens.pillBorderRadius,
+                  ),
+                ),
+              ),
               Text(
                 dose.medicine.name,
                 style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
@@ -313,13 +328,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               const SizedBox(height: 6),
               Text(
                 '${formatQuantity(dose.expectedQuantity)} ${localizedUnitLabel(l10n, dose.medicine.unit, dose.medicine.customUnitLabel)}',
+                style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               TextField(
                 controller: noteController,
                 decoration: InputDecoration(
                   hintText: l10n.noteHint,
-                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 14),
@@ -495,10 +512,12 @@ class _LowStockBanner extends StatelessWidget {
             ? l10n.runsOutInDays(status.estimatedDaysRemaining!)
             : l10n.lowStockBannerTitle);
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return GlassSurface(
       key: Key('low_stock_banner_${med.id}'),
       padding: const EdgeInsets.all(14),
-      tintColor: Theme.of(context).colorScheme.error.withValues(alpha: 0.14),
+      tintColor: Theme.of(context).colorScheme.error.withValues(alpha: isDark ? 0.16 : 0.09),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -517,10 +536,15 @@ class _LowStockBanner extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Row(
             children: [
-              Icon(iconForMedicine(med.icon), size: 22),
+              GlassIconBadge(
+                icon: iconForMedicine(med.icon),
+                color: Theme.of(context).colorScheme.error,
+                size: 38,
+                iconSize: 19,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -562,51 +586,49 @@ class _DoseCard extends StatelessWidget {
 
     return GlassSurface(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: InkWell(
-        onTap: onTap,
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
-              child: Icon(
-                iconForMedicine(dose.medicine.icon),
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    dose.medicine.name,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: GlassTokens.cardBorderRadius,
+          onTap: onTap,
+          child: Row(
+            children: [
+              GlassIconBadge(icon: iconForMedicine(dose.medicine.icon)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      dose.medicine.name,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                    Text(
+                      '${formatQuantity(dose.expectedQuantity)} $unitText',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (dose.isOverdue)
+                      Text(
+                        l10n.overdue,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Theme.of(context).colorScheme.error,
                           fontWeight: FontWeight.w600,
                         ),
-                  ),
-                  Text(
-                    '${formatQuantity(dose.expectedQuantity)} $unitText',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  if (dose.isOverdue)
-                    Text(
-                      l10n.overdue,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Theme.of(context).colorScheme.error,
-                        fontWeight: FontWeight.w600,
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            IconButton(
-              key: Key('quick_confirm_${dose.medicine.id}'),
-              icon: const Icon(Icons.check_circle_outline_rounded, size: 28),
-              color: Theme.of(context).colorScheme.secondary,
-              onPressed: onQuickConfirm,
-            ),
-          ],
+              IconButton(
+                key: Key('quick_confirm_${dose.medicine.id}'),
+                icon: const Icon(Icons.check_circle_outline_rounded, size: 28),
+                color: Theme.of(context).colorScheme.secondary,
+                onPressed: onQuickConfirm,
+              ),
+            ],
+          ),
         ),
       ),
     );

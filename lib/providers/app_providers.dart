@@ -94,7 +94,7 @@ final reminderHealthProvider = FutureProvider<ReminderHealthStatus>((ref) {
   return ref.watch(reminderHealthServiceProvider).checkHealth();
 });
 
-final activeTabIndexProvider = StateProvider<int>((ref) => 0);
+final activeTabIndexProvider = StateProvider<int>((ref) => 1);
 
 final selectedDateProvider = StateProvider<DateTime>((ref) {
   final now = ref.read(clockProvider)();

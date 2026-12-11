@@ -4,6 +4,7 @@ import 'package:taricordi/l10n/generated/app_localizations.dart';
 import 'package:taricordi/providers/app_providers.dart';
 import 'package:taricordi/ui/screens/medicine_detail_screen.dart';
 import 'package:taricordi/ui/screens/medicine_editor_screen.dart';
+import 'package:taricordi/ui/theme/liquid_glass_theme.dart';
 import 'package:taricordi/ui/widgets/glass_surface.dart';
 import 'package:taricordi/ui/widgets/ui_helpers.dart';
 
@@ -50,20 +51,23 @@ class MedicinesScreen extends ConsumerWidget {
           healthAsync.maybeWhen(
             data: (health) {
               if (health.isFullyReady) return const SizedBox.shrink();
+              final isDark = Theme.of(context).brightness == Brightness.dark;
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: InkWell(
                   key: const Key('health_warning_banner'),
-                  onTap: () => ref.read(activeTabIndexProvider.notifier).state = 2,
-                  borderRadius: BorderRadius.circular(22),
+                  onTap: () => ref.read(activeTabIndexProvider.notifier).state = 0,
+                  borderRadius: GlassTokens.cardBorderRadius,
                   child: GlassSurface(
                     padding: const EdgeInsets.all(14),
-                    tintColor: Theme.of(context).colorScheme.error.withValues(alpha: 0.18),
+                    tintColor: Theme.of(context).colorScheme.error.withValues(alpha: isDark ? 0.16 : 0.09),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.notifications_off_rounded,
+                        GlassIconBadge(
+                          icon: Icons.notifications_off_rounded,
                           color: Theme.of(context).colorScheme.error,
+                          size: 38,
+                          iconSize: 19,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -129,7 +133,7 @@ class MedicinesScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: InkWell(
                       key: Key('medicine_card_${med.id}'),
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: GlassTokens.cardBorderRadius,
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -144,14 +148,7 @@ class MedicinesScreen extends ConsumerWidget {
                           children: [
                             Row(
                               children: [
-                                CircleAvatar(
-                                  backgroundColor:
-                                      Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
-                                  child: Icon(
-                                    iconForMedicine(med.icon),
-                                    color: Theme.of(context).colorScheme.primary,
-                                  ),
-                                ),
+                                GlassIconBadge(icon: iconForMedicine(med.icon)),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
@@ -184,12 +181,12 @@ class MedicinesScreen extends ConsumerWidget {
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
                                   color: stock.isLowStock
-                                      ? Theme.of(context).colorScheme.error.withValues(alpha: 0.2)
+                                      ? Theme.of(context).colorScheme.error.withValues(alpha: 0.14)
                                       : Theme.of(context)
                                           .colorScheme
-                                          .surfaceContainerHighest
-                                          .withValues(alpha: 0.5),
-                                  borderRadius: BorderRadius.circular(12),
+                                          .onSurface
+                                          .withValues(alpha: 0.06),
+                                  borderRadius: GlassTokens.pillBorderRadius,
                                 ),
                                 child: Text(
                                   l10n.remainingStock(

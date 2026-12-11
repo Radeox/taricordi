@@ -51,17 +51,31 @@ void main() {
       await tester.pumpAndSettle();
 
       // Switch to Standard Notification mode
-      await tester.tap(find.byKey(const Key('reminder_mode_notification')));
+      final notifChip = find.byKey(const Key('reminder_mode_notification'));
+      await tester.ensureVisible(notifChip);
+      await tester.tap(notifChip);
       await tester.pumpAndSettle();
 
       // Update defaultDelayMinutes to 20
-      await tester.enterText(find.byKey(const Key('default_delay_input')), '20');
-      await tester.tap(find.byKey(const Key('save_timing_button')));
+      final delayInput = find.byKey(const Key('default_delay_input'));
+      final saveButton = find.byKey(const Key('save_timing_button'));
+      await tester.ensureVisible(delayInput);
+      await tester.enterText(delayInput, '20');
+      await tester.ensureVisible(saveButton);
+      await tester.tap(saveButton);
       await tester.pumpAndSettle();
 
       // Update reRemindIntervalMinutes to 10
-      await tester.enterText(find.byKey(const Key('re_remind_input')), '10');
-      await tester.tap(find.byKey(const Key('save_timing_button')));
+      final reRemindInput = find.byKey(const Key('re_remind_input'));
+      await tester.ensureVisible(reRemindInput);
+      await tester.enterText(reRemindInput, '10');
+      await tester.ensureVisible(saveButton);
+      await tester.tap(saveButton);
+      await tester.pumpAndSettle();
+      expect(find.text('Settings saved'), findsOneWidget);
+
+      // Let the floating save toast dismiss before interacting with buttons near the bottom
+      await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
 
       final saved = await container.read(settingsRepositoryProvider).getSettings();

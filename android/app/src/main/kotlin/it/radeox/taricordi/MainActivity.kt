@@ -40,26 +40,32 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableLockscreenDisplay()
+        val fromLockscreenAlarm = intent?.getBooleanExtra(EXTRA_FROM_LOCKSCREEN_ALARM, false) == true
+        updateLockscreenDisplay(fromLockscreenAlarm)
         ensureNotificationChannels(this)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        val fromLockscreenAlarm = intent.getBooleanExtra(EXTRA_FROM_LOCKSCREEN_ALARM, false)
+        updateLockscreenDisplay(fromLockscreenAlarm)
         dispatchIntentPayloadIfPresent(intent)
     }
 
-    private fun enableLockscreenDisplay() {
+    private fun updateLockscreenDisplay(enabled: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true)
-            setTurnScreenOn(true)
+            setShowWhenLocked(enabled)
+            setTurnScreenOn(enabled)
         } else {
             @Suppress("DEPRECATION")
-            window.addFlags(
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-            )
+            val flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            if (enabled) {
+                window.addFlags(flags)
+            } else {
+                window.clearFlags(flags)
+            }
         }
     }
 
@@ -95,6 +101,7 @@ class MainActivity : FlutterActivity() {
                     val title = call.argument<String>("title") ?: "Taricordi"
                     val body = call.argument<String>("body") ?: ""
                     val payloadJson = call.argument<String>("payloadJson") ?: "{}"
+                    updateLockscreenDisplay(true)
                     showLockscreenAlarmNotification(this, id, title, body, payloadJson)
                     result.success(null)
                 }
@@ -110,6 +117,7 @@ class MainActivity : FlutterActivity() {
                     val id = call.argument<Int>("notificationId") ?: 1
                     val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                     nm.cancel(id)
+                    updateLockscreenDisplay(false)
                     result.success(null)
                 }
                 "checkPermissions" -> {
@@ -324,7 +332,7 @@ class MainActivity : FlutterActivity() {
         }
 
         val notification = builder
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_taricordi)
             .setContentTitle(title)
             .setContentText(body)
             .setCategory(Notification.CATEGORY_ALARM)
@@ -382,7 +390,7 @@ class MainActivity : FlutterActivity() {
         }
 
         val notification = builder
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_taricordi)
             .setContentTitle(title)
             .setContentText(body)
             .setCategory(Notification.CATEGORY_REMINDER)

@@ -296,4 +296,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String delayMinutesLabel(int minutes) {
     return '$minutes minuti dopo';
   }
+
+  @override
+  String get settingsSaved => 'Impostazioni salvate';
 }

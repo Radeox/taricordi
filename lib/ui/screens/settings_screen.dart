@@ -6,6 +6,7 @@ import 'package:taricordi/domain/exceptions.dart';
 import 'package:taricordi/domain/models.dart';
 import 'package:taricordi/l10n/generated/app_localizations.dart';
 import 'package:taricordi/providers/app_providers.dart';
+import 'package:taricordi/ui/theme/liquid_glass_theme.dart';
 import 'package:taricordi/ui/widgets/glass_surface.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -44,229 +45,225 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return SafeArea(
       bottom: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-          Text(
-            l10n.tabSettings,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-          const SizedBox(height: 8),
-          GlassSurface(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.appearanceSection, style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  children: [
-                    ChoiceChip(
-                      key: const Key('theme_system'),
-                      visualDensity: VisualDensity.compact,
-                      label: Text(l10n.themeSystem),
-                      selected: settings.themePreference == ThemePreference.system,
-                      onSelected: (_) =>
-                          _updateSettings(settings.copyWith(themePreference: ThemePreference.system)),
-                    ),
-                    ChoiceChip(
-                      key: const Key('theme_light'),
-                      visualDensity: VisualDensity.compact,
-                      label: Text(l10n.themeLight),
-                      selected: settings.themePreference == ThemePreference.light,
-                      onSelected: (_) =>
-                          _updateSettings(settings.copyWith(themePreference: ThemePreference.light)),
-                    ),
-                    ChoiceChip(
-                      key: const Key('theme_dark'),
-                      visualDensity: VisualDensity.compact,
-                      label: Text(l10n.themeDark),
-                      selected: settings.themePreference == ThemePreference.dark,
-                      onSelected: (_) =>
-                          _updateSettings(settings.copyWith(themePreference: ThemePreference.dark)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(l10n.languageSection, style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  children: [
-                    ChoiceChip(
-                      key: const Key('locale_system'),
-                      visualDensity: VisualDensity.compact,
-                      label: Text(l10n.languageSystem),
-                      selected: settings.localePreference == LocalePreference.system,
-                      onSelected: (_) => _updateSettings(
-                        settings.copyWith(localePreference: LocalePreference.system),
-                      ),
-                    ),
-                    ChoiceChip(
-                      key: const Key('locale_en'),
-                      visualDensity: VisualDensity.compact,
-                      label: Text(l10n.languageEnglish),
-                      selected: settings.localePreference == LocalePreference.en,
-                      onSelected: (_) =>
-                          _updateSettings(settings.copyWith(localePreference: LocalePreference.en)),
-                    ),
-                    ChoiceChip(
-                      key: const Key('locale_it'),
-                      visualDensity: VisualDensity.compact,
-                      label: Text(l10n.languageItalian),
-                      selected: settings.localePreference == LocalePreference.it,
-                      onSelected: (_) =>
-                          _updateSettings(settings.copyWith(localePreference: LocalePreference.it)),
-                    ),
-                  ],
-                ),
-              ],
+            Text(
+              l10n.tabSettings,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
             ),
-          ),
-          const SizedBox(height: 10),
-          GlassSurface(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.reminderModeSection, style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ChoiceChip(
-                      key: const Key('reminder_mode_lockscreen'),
-                      visualDensity: VisualDensity.compact,
-                      label: Text(l10n.lockscreenPopupMode),
-                      selected: settings.reminderMode == ReminderMode.lockscreenPopup,
-                      onSelected: (_) => _updateSettings(
-                        settings.copyWith(reminderMode: ReminderMode.lockscreenPopup),
-                      ),
-                    ),
-                    ChoiceChip(
-                      key: const Key('reminder_mode_notification'),
-                      visualDensity: VisualDensity.compact,
-                      label: Text(l10n.standardNotificationMode),
-                      selected: settings.reminderMode == ReminderMode.notification,
-                      onSelected: (_) => _updateSettings(
-                        settings.copyWith(reminderMode: ReminderMode.notification),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+            const SizedBox(height: 20),
+            _SectionHeader(
+              icon: Icons.palette_outlined,
+              title: l10n.appearanceSection,
             ),
-          ),
-          const SizedBox(height: 10),
-          GlassSurface(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(l10n.timingSection, style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('default_delay_input'),
-                        controller: _delayController,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          isDense: true,
-                          labelText: l10n.defaultDelayLabel,
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        key: const Key('re_remind_input'),
-                        controller: _reRemindController,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          isDense: true,
-                          labelText: l10n.reRemindIntervalLabel,
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.reRemindHelper,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                if (_timingError != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    _timingError!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+            GlassSurface(
+              padding: const EdgeInsets.all(16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    key: const Key('theme_system'),
+                    label: Text(l10n.themeSystem),
+                    selected: settings.themePreference == ThemePreference.system,
+                    onSelected: (_) =>
+                        _updateSettings(settings.copyWith(themePreference: ThemePreference.system)),
+                  ),
+                  ChoiceChip(
+                    key: const Key('theme_light'),
+                    label: Text(l10n.themeLight),
+                    selected: settings.themePreference == ThemePreference.light,
+                    onSelected: (_) =>
+                        _updateSettings(settings.copyWith(themePreference: ThemePreference.light)),
+                  ),
+                  ChoiceChip(
+                    key: const Key('theme_dark'),
+                    label: Text(l10n.themeDark),
+                    selected: settings.themePreference == ThemePreference.dark,
+                    onSelected: (_) =>
+                        _updateSettings(settings.copyWith(themePreference: ThemePreference.dark)),
                   ),
                 ],
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton.tonal(
-                    key: const Key('save_timing_button'),
-                    onPressed: () => _saveTimings(settings),
-                    child: Text(l10n.save),
+              ),
+            ),
+            const SizedBox(height: 20),
+            _SectionHeader(
+              icon: Icons.language_rounded,
+              title: l10n.languageSection,
+            ),
+            GlassSurface(
+              padding: const EdgeInsets.all(16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    key: const Key('locale_system'),
+                    label: Text(l10n.languageSystem),
+                    selected: settings.localePreference == LocalePreference.system,
+                    onSelected: (_) => _updateSettings(
+                      settings.copyWith(localePreference: LocalePreference.system),
+                    ),
                   ),
-                ),
-              ],
+                  ChoiceChip(
+                    key: const Key('locale_en'),
+                    label: Text(l10n.languageEnglish),
+                    selected: settings.localePreference == LocalePreference.en,
+                    onSelected: (_) =>
+                        _updateSettings(settings.copyWith(localePreference: LocalePreference.en)),
+                  ),
+                  ChoiceChip(
+                    key: const Key('locale_it'),
+                    label: Text(l10n.languageItalian),
+                    selected: settings.localePreference == LocalePreference.it,
+                    onSelected: (_) =>
+                        _updateSettings(settings.copyWith(localePreference: LocalePreference.it)),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          GlassSurface(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.permissionsSection, style: const TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                healthAsync.when(
-                  loading: () => const LinearProgressIndicator(),
-                  error: (e, _) => Text('Error: $e'),
-                  data: (health) {
-                    final requiredPerms = <ReminderPermission>[
-                      ReminderPermission.notifications,
-                      ReminderPermission.exactAlarms,
-                      if (settings.reminderMode == ReminderMode.lockscreenPopup)
-                        ReminderPermission.fullScreenIntent,
-                      ReminderPermission.batteryOptimization,
-                    ];
-                    return Column(
-                      children: requiredPerms.map((perm) {
-                        final isMissing = health.missingRequirements.contains(perm);
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(_permissionLabel(l10n, perm)),
-                          trailing: isMissing
-                              ? FilledButton.tonal(
-                                  key: Key('permission_fix_${perm.name}'),
-                                  onPressed: () {
-                                    ref.read(reminderHealthServiceProvider).openSettingsFor(perm);
-                                  },
-                                  child: Text(l10n.permFix),
-                                )
-                              : Chip(
-                                  label: Text(l10n.permGranted),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                        );
-                      }).toList(),
-                    );
-                  },
-                ),
-              ],
+            const SizedBox(height: 20),
+            _SectionHeader(
+              icon: Icons.notifications_active_outlined,
+              title: l10n.reminderModeSection,
             ),
-          ),
+            GlassSurface(
+              padding: const EdgeInsets.all(16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    key: const Key('reminder_mode_lockscreen'),
+                    label: Text(l10n.lockscreenPopupMode),
+                    selected: settings.reminderMode == ReminderMode.lockscreenPopup,
+                    onSelected: (_) => _updateSettings(
+                      settings.copyWith(reminderMode: ReminderMode.lockscreenPopup),
+                    ),
+                  ),
+                  ChoiceChip(
+                    key: const Key('reminder_mode_notification'),
+                    label: Text(l10n.standardNotificationMode),
+                    selected: settings.reminderMode == ReminderMode.notification,
+                    onSelected: (_) => _updateSettings(
+                      settings.copyWith(reminderMode: ReminderMode.notification),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            _SectionHeader(
+              icon: Icons.timer_outlined,
+              title: l10n.timingSection,
+            ),
+            GlassSurface(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    key: const Key('default_delay_input'),
+                    controller: _delayController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: l10n.defaultDelayLabel,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('re_remind_input'),
+                    controller: _reRemindController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: l10n.reRemindIntervalLabel,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.reRemindHelper,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  if (_timingError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _timingError!,
+                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.icon(
+                      key: const Key('save_timing_button'),
+                      onPressed: () => _saveTimings(settings),
+                      icon: const Icon(Icons.check_rounded, size: 18),
+                      label: Text(l10n.save),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            healthAsync.when(
+              loading: () => const SizedBox.shrink(),
+              error: (e, _) => Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Text('Error: $e'),
+              ),
+              data: (health) {
+                if (health.isFullyReady) {
+                  return const SizedBox.shrink();
+                }
+                final requiredPerms = <ReminderPermission>[
+                  ReminderPermission.notifications,
+                  ReminderPermission.exactAlarms,
+                  if (settings.reminderMode == ReminderMode.lockscreenPopup)
+                    ReminderPermission.fullScreenIntent,
+                  ReminderPermission.batteryOptimization,
+                ];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 20),
+                    _SectionHeader(
+                      icon: Icons.verified_user_outlined,
+                      title: l10n.permissionsSection,
+                    ),
+                    GlassSurface(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Column(
+                        children: requiredPerms.map((perm) {
+                          final isMissing = health.missingRequirements.contains(perm);
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(_permissionLabel(l10n, perm)),
+                            trailing: isMissing
+                                ? FilledButton.tonal(
+                                    key: Key('permission_fix_${perm.name}'),
+                                    onPressed: () async {
+                                      await ref
+                                          .read(reminderHealthServiceProvider)
+                                          .openSettingsFor(perm);
+                                      ref.invalidate(reminderHealthProvider);
+                                    },
+                                    child: Text(l10n.permFix),
+                                  )
+                                : Chip(
+                                    label: Text(l10n.permGranted),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -300,8 +297,67 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           reRemindIntervalMinutes: reRemindVal,
         ),
       );
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(20, 0, 20, 96),
+          duration: const Duration(seconds: 2),
+          shape: RoundedRectangleBorder(
+            borderRadius: GlassTokens.inputBorderRadius,
+          ),
+          backgroundColor: LiquidGlassTheme.onAccent,
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle_rounded, color: LiquidGlassTheme.accent, size: 20),
+              const SizedBox(width: 10),
+              Text(
+                l10n.settingsSaved,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
     } on DomainValidationException catch (e) {
       setState(() => _timingError = e.message);
     }
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.icon,
+    required this.title,
+  });
+
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = LiquidGlassTheme.readableAccent(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Row(
+        children: [
+          Icon(icon, size: 19, color: accent),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                ),
+          ),
+        ],
+      ),
+    );
   }
 }

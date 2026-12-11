@@ -36,12 +36,12 @@ void main() {
       expect(find.byType(FloatingGlassNavBar), findsOneWidget);
       expect(find.byType(CalendarScreen), findsOneWidget);
 
-      // Verify exact horizontal order: Calendar (left) < Medicines (center) < Settings (right)
+      // Verify exact horizontal order: Settings (left) < Calendar (center) < Medicines (right)
+      final setX = tester.getCenter(find.byKey(const Key('nav_tab_settings'))).dx;
       final calX = tester.getCenter(find.byKey(const Key('nav_tab_calendar'))).dx;
       final medX = tester.getCenter(find.byKey(const Key('nav_tab_medicines'))).dx;
-      final setX = tester.getCenter(find.byKey(const Key('nav_tab_settings'))).dx;
+      expect(setX, lessThan(calX));
       expect(calX, lessThan(medX));
-      expect(medX, lessThan(setX));
 
       await tester.tap(find.byKey(const Key('nav_tab_medicines')));
       await tester.pumpAndSettle();

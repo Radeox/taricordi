@@ -35,6 +35,9 @@ android/app/profile
 android/app/release
 android/.gradle/
 android/local.properties
+android/key.properties
+**/android/key.properties
+android/app/keystore/
 android/gradlew
 android/gradlew.bat
 android/gradle/wrapper/gradle-wrapper.jar
@@ -47,6 +50,8 @@ android/gradle/wrapper/gradle-wrapper.jar
 **/android/**/GeneratedPluginRegistrant.java
 *.jks
 *.keystore
+*.apk
+*.aab
 
 # Generated l10n
 .dart_tool/flutter_gen/

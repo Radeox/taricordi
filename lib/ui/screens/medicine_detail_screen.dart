@@ -4,7 +4,7 @@ import 'package:taricordi/domain/models.dart';
 import 'package:taricordi/l10n/generated/app_localizations.dart';
 import 'package:taricordi/providers/app_providers.dart';
 import 'package:taricordi/ui/screens/medicine_editor_screen.dart';
-import 'package:taricordi/ui/theme/liquid_glass_theme.dart';
+import 'package:taricordi/ui/widgets/ambient_cloud_background.dart';
 import 'package:taricordi/ui/widgets/glass_surface.dart';
 import 'package:taricordi/ui/widgets/ui_helpers.dart';
 
@@ -31,8 +31,7 @@ class MedicineDetailScreen extends ConsumerWidget {
       }
     }
 
-    return Container(
-      decoration: LiquidGlassTheme.backgroundDecoration(Theme.of(context).brightness),
+    return AmbientCloudBackground(
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.medicineDetails),
@@ -75,9 +74,10 @@ class MedicineDetailScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 26,
-                child: Icon(iconForMedicine(med.icon), size: 28),
+              GlassIconBadge(
+                icon: iconForMedicine(med.icon),
+                size: 52,
+                iconSize: 26,
               ),
               const SizedBox(width: 14),
               Expanded(
