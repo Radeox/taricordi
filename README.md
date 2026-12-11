@@ -19,6 +19,7 @@
 - **Flexible Scheduling**: Daily, every X days, specific weekdays, or monthly schedules with multiple daily dose times and custom units.
 - **Reliable Android Alarms**: Exact alarms with optional full-screen lockscreen popups or standard notifications, plus automatic re-remind if dismissed until confirmed or skipped.
 - **Stock Tracking**: Automatically decrements remaining stock on dose confirmation, flags low stock, and estimates days remaining.
+- **JSON Import & Export**: Export your medication list and schedules to a simple, human-readable `.json` file (no format lock-in) and import/merge it anytime from Settings.
 - **Clean Interface**: Light and Dark themes with English and Italian localization.
 - **100% Local & Private**: All data stays on-device in SQLite (Drift) with no accounts or cloud tracking.
 
