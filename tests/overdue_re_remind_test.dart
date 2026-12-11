@@ -126,9 +126,14 @@ void main() {
       );
 
       // Re-remind would be 14:53 + 30m = 15:23, which is AFTER upcoming 15:03 -> 15:03 wins
+      // Per SPEC-006 REQ-3 (superseding SPEC-005 REQ-7), same-day overdue 08:00 is merged with 15:03
       await coordinator.resyncNextAlarm(now: DateTime(2026, 6, 2, 14, 53));
       expect(gateway.scheduledAlarms.last.dueAt.toLocal(), equals(DateTime(2026, 6, 2, 15, 3)));
-      expect(gateway.scheduledAlarms.last.doses.single.medicineId, equals(dailyMedId));
+      expect(gateway.scheduledAlarms.last.doses.length, equals(2));
+      expect(
+        gateway.scheduledAlarms.last.doses.every((d) => d.medicineId == dailyMedId),
+        isTrue,
+      );
     });
 
     // Covers: SPEC-005 AC-8 (native fallback re-remind on unanswered alarm)
