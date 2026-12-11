@@ -249,6 +249,10 @@ void main() {
       expect(helper, contains('setFullScreenIntent(fullScreenPi, true)'));
       expect(helper, contains('setContentIntent(fullScreenPi)'));
       expect(helper, contains('setAlarmClock('));
+      expect(helper, contains('R.string.notif_action_confirm'));
+      expect(helper, contains('R.string.notif_action_skip'));
+      expect(helper, contains('R.string.notif_action_delay'));
+      expect(receiver, contains('AlarmHelper.cancelScheduledAlarm(context)'));
     });
   });
 }

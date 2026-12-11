@@ -146,6 +146,27 @@ object AlarmHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val confirmPi = buildActionPendingIntent(
+            context,
+            TaricordiAlarmReceiver.ACTION_CONFIRM,
+            notificationId,
+            payloadJson,
+            notificationId * 10 + 1
+        )
+        val skipPi = buildActionPendingIntent(
+            context,
+            TaricordiAlarmReceiver.ACTION_SKIP,
+            notificationId,
+            payloadJson,
+            notificationId * 10 + 2
+        )
+        val delayPi = buildActionPendingIntent(
+            context,
+            TaricordiAlarmReceiver.ACTION_DELAY,
+            notificationId,
+            payloadJson,
+            notificationId * 10 + 3
+        )
         val deletePi = buildActionPendingIntent(
             context,
             TaricordiAlarmReceiver.ACTION_DISMISS,
@@ -169,6 +190,27 @@ object AlarmHelper {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(fullScreenPi)
             .setFullScreenIntent(fullScreenPi, true)
+            .addAction(
+                Notification.Action.Builder(
+                    null,
+                    context.getString(R.string.notif_action_confirm),
+                    confirmPi
+                ).build()
+            )
+            .addAction(
+                Notification.Action.Builder(
+                    null,
+                    context.getString(R.string.notif_action_skip),
+                    skipPi
+                ).build()
+            )
+            .addAction(
+                Notification.Action.Builder(
+                    null,
+                    context.getString(R.string.notif_action_delay),
+                    delayPi
+                ).build()
+            )
             .setDeleteIntent(deletePi)
             .setAutoCancel(false)
             .build()
@@ -238,9 +280,27 @@ object AlarmHelper {
             .setCategory(Notification.CATEGORY_REMINDER)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(openPi)
-            .addAction(Notification.Action.Builder(null, "Confirm", confirmPi).build())
-            .addAction(Notification.Action.Builder(null, "Skip", skipPi).build())
-            .addAction(Notification.Action.Builder(null, "Delay", delayPi).build())
+            .addAction(
+                Notification.Action.Builder(
+                    null,
+                    context.getString(R.string.notif_action_confirm),
+                    confirmPi
+                ).build()
+            )
+            .addAction(
+                Notification.Action.Builder(
+                    null,
+                    context.getString(R.string.notif_action_skip),
+                    skipPi
+                ).build()
+            )
+            .addAction(
+                Notification.Action.Builder(
+                    null,
+                    context.getString(R.string.notif_action_delay),
+                    delayPi
+                ).build()
+            )
             .setDeleteIntent(deletePi)
             .setAutoCancel(true)
             .build()

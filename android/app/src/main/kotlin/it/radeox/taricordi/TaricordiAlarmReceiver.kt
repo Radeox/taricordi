@@ -79,8 +79,15 @@ class TaricordiAlarmReceiver : BroadcastReceiver() {
                     )
                 } else {
                     AlarmHelper.enqueuePendingAction(context, action, notificationId, payloadJson)
-                    if (action == ACTION_DISMISS && payloadJson != null) {
-                        AlarmHelper.scheduleFallbackReRemindIfNeeded(context, payloadJson)
+                    when (action) {
+                        ACTION_CONFIRM, ACTION_SKIP -> {
+                            AlarmHelper.cancelScheduledAlarm(context)
+                        }
+                        ACTION_DISMISS -> {
+                            if (payloadJson != null) {
+                                AlarmHelper.scheduleFallbackReRemindIfNeeded(context, payloadJson)
+                            }
+                        }
                     }
                 }
             }

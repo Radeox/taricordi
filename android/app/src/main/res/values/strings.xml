@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_action_confirm">Confirm</string>
+    <string name="notif_action_skip">Skip</string>
+    <string name="notif_action_delay">Delay</string>
+</resources>

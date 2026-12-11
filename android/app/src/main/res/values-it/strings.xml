@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_action_confirm">Conferma</string>
+    <string name="notif_action_skip">Salta</string>
+    <string name="notif_action_delay">Posticipa</string>
+</resources>
