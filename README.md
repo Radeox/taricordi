@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  A lightweight, offline-first Android medication reminder built with Flutter and a Liquid Glass UI.
+  A lightweight, offline-first Android medication reminder built with Flutter.
 </p>
 
 ---
@@ -19,7 +19,7 @@
 - **Flexible Scheduling**: Daily, every X days, specific weekdays, or monthly schedules with multiple daily dose times and custom units.
 - **Reliable Android Alarms**: Exact alarms with optional full-screen lockscreen popups or standard notifications, plus automatic re-remind if dismissed until confirmed or skipped.
 - **Stock Tracking**: Automatically decrements remaining stock on dose confirmation, flags low stock, and estimates days remaining.
-- **Liquid Glass UI**: Light and Dark themes with subtle animated ambient color clouds, floating glass navigation, and English / Italian localization.
+- **Clean Interface**: Light and Dark themes with English and Italian localization.
 - **100% Local & Private**: All data stays on-device in SQLite (Drift) with no accounts or cloud tracking.
 
 ## Screenshots
