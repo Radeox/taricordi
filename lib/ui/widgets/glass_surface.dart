@@ -1,17 +1,15 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:taricordi/ui/theme/liquid_glass_theme.dart';
 
-/// High-performance Liquid Glass surface.
+/// High-performance frosted glass surface.
 ///
-/// By default ([useBackdropBlur] = `false`), renders a deeply translucent
-/// frosted gradient with a pronounced specular rim highlight and soft shadow —
-/// zero offscreen `saveLayer` blur passes, keeping scrolling locked at
-/// 60/120fps while letting the [AmbientCloudBackground] glow right through.
+/// Renders a translucent frosted gradient with a specular rim highlight and
+/// soft shadow — zero offscreen `BackdropFilter` framebuffer readbacks, keeping
+/// scrolling and page transitions locked at 60/120fps while letting the
+/// [AmbientCloudBackground] glow through.
 ///
-/// Set [useBackdropBlur] = `true` on floating chrome overlays (such as
-/// [FloatingGlassNavBar]) that sit above scrolling content.
+/// Set [useBackdropBlur] = `true` (floating chrome style) for stronger frosted
+/// density and elevation on floating overlays such as [FloatingGlassNavBar].
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
     super.key,
@@ -40,16 +38,28 @@ class GlassSurface extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: isDark
-                ? [
-                    Colors.white.withValues(alpha: useBackdropBlur ? 0.18 : 0.14),
-                    Colors.white.withValues(alpha: useBackdropBlur ? 0.08 : 0.06),
-                    Colors.white.withValues(alpha: useBackdropBlur ? 0.11 : 0.08),
-                  ]
-                : [
-                    Colors.white.withValues(alpha: useBackdropBlur ? 0.56 : 0.62),
-                    Colors.white.withValues(alpha: useBackdropBlur ? 0.34 : 0.42),
-                    Colors.white.withValues(alpha: useBackdropBlur ? 0.44 : 0.50),
-                  ],
+                ? (useBackdropBlur
+                    ? [
+                        const Color(0xFF1A2233).withValues(alpha: 0.88),
+                        const Color(0xFF101624).withValues(alpha: 0.82),
+                        const Color(0xFF161E2E).withValues(alpha: 0.86),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.14),
+                        Colors.white.withValues(alpha: 0.06),
+                        Colors.white.withValues(alpha: 0.08),
+                      ])
+                : (useBackdropBlur
+                    ? [
+                        Colors.white.withValues(alpha: 0.90),
+                        const Color(0xFFF3F7FD).withValues(alpha: 0.80),
+                        Colors.white.withValues(alpha: 0.86),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.62),
+                        Colors.white.withValues(alpha: 0.42),
+                        Colors.white.withValues(alpha: 0.50),
+                      ]),
             stops: const [0.0, 0.55, 1.0],
           )
         : null;
@@ -57,13 +67,13 @@ class GlassSurface extends StatelessWidget {
     final Color? solidFill = tintColor;
 
     final borderColor = isDark
-        ? Colors.white.withValues(alpha: useBackdropBlur ? 0.32 : 0.22)
-        : Colors.white.withValues(alpha: useBackdropBlur ? 0.96 : 0.92);
+        ? Colors.white.withValues(alpha: useBackdropBlur ? 0.24 : 0.22)
+        : Colors.white.withValues(alpha: useBackdropBlur ? 0.98 : 0.92);
 
     final borderWidth = useBackdropBlur ? 1.35 : 1.15;
 
     final shadowColor = isDark
-        ? Colors.black.withValues(alpha: useBackdropBlur ? 0.50 : 0.30)
+        ? Colors.black.withValues(alpha: useBackdropBlur ? 0.48 : 0.30)
         : const Color(0xFF0A2418).withValues(alpha: useBackdropBlur ? 0.12 : 0.07);
 
     final surfaceDecoration = BoxDecoration(
@@ -73,47 +83,21 @@ class GlassSurface extends StatelessWidget {
       border: Border.all(color: borderColor, width: borderWidth),
     );
 
-    if (!useBackdropBlur) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          boxShadow: [
-            BoxShadow(
-              color: shadowColor,
-              blurRadius: 12,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Container(
-          padding: padding,
-          decoration: surfaceDecoration,
-          child: child,
-        ),
-      );
-    }
-
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: [
           BoxShadow(
             color: shadowColor,
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            blurRadius: useBackdropBlur ? 18 : 12,
+            offset: Offset(0, useBackdropBlur ? 8 : 6),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-          child: Container(
-            padding: padding,
-            decoration: surfaceDecoration,
-            child: child,
-          ),
-        ),
+      child: Container(
+        padding: padding,
+        decoration: surfaceDecoration,
+        child: child,
       ),
     );
   }
