@@ -1,8 +1,10 @@
 package it.radeox.taricordi
 
+import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 
 class TaricordiAlarmReceiver : BroadcastReceiver() {
     companion object {
@@ -23,32 +25,63 @@ class TaricordiAlarmReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_MY_PACKAGE_REPLACED -> {
-                MainActivity.activeMethodChannel?.invokeMethod("onSystemResync", null)
+                val channel = MainActivity.activeMethodChannel
+                if (MainActivity.isDartReady && channel != null) {
+                    channel.invokeMethod("onSystemResync", null)
+                } else {
+                    AlarmHelper.restorePersistedAlarm(context)
+                }
             }
             ACTION_ALARM_TRIGGERED -> {
+                AlarmHelper.clearPersistedAlarm(context)
                 if (payloadJson != null) {
                     val channel = MainActivity.activeMethodChannel
-                    if (channel != null) {
-                        channel.invokeMethod("onAlarmTriggered", mapOf("payloadJson" to payloadJson))
+                    if (MainActivity.isForeground && MainActivity.isDartReady && channel != null) {
+                        channel.invokeMethod(
+                            "onAlarmTriggered",
+                            mapOf(
+                                "payloadJson" to payloadJson,
+                                "alreadyNotified" to false
+                            )
+                        )
                     } else {
-                        val launchIntent = Intent(context, MainActivity::class.java).apply {
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                            putExtra(MainActivity.EXTRA_PAYLOAD_JSON, payloadJson)
-                            putExtra(MainActivity.EXTRA_FROM_LOCKSCREEN_ALARM, true)
+                        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+                        val wakeLock = pm.newWakeLock(
+                            PowerManager.PARTIAL_WAKE_LOCK,
+                            "taricordi:alarm_receiver"
+                        )
+                        try {
+                            wakeLock.acquire(5_000L)
+                            AlarmHelper.showNotificationFromPayload(context, payloadJson)
+                        } finally {
+                            if (wakeLock.isHeld) {
+                                wakeLock.release()
+                            }
                         }
-                        context.startActivity(launchIntent)
                     }
                 }
             }
             ACTION_CONFIRM, ACTION_SKIP, ACTION_DELAY, ACTION_DISMISS -> {
-                MainActivity.activeMethodChannel?.invokeMethod(
-                    "onNotificationAction",
-                    mapOf(
-                        "action" to action,
-                        "notificationId" to notificationId,
-                        "payloadJson" to payloadJson
+                if (notificationId > 0) {
+                    val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                    nm.cancel(notificationId)
+                }
+                val channel = MainActivity.activeMethodChannel
+                if (MainActivity.isDartReady && channel != null) {
+                    channel.invokeMethod(
+                        "onNotificationAction",
+                        mapOf(
+                            "action" to action,
+                            "notificationId" to notificationId,
+                            "payloadJson" to payloadJson
+                        )
                     )
-                )
+                } else {
+                    AlarmHelper.enqueuePendingAction(context, action, notificationId, payloadJson)
+                    if (action == ACTION_DISMISS && payloadJson != null) {
+                        AlarmHelper.scheduleFallbackReRemindIfNeeded(context, payloadJson)
+                    }
+                }
             }
         }
     }

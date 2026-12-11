@@ -395,5 +395,74 @@ void main() {
       );
       expect(gateway.scheduledAlarms.last.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 20, 23)));
     });
+
+    test('resyncNextAlarm embeds notification metadata and alreadyNotified avoids duplicate post', () async {
+      final m1 = await medRepo.createMedicine(
+        MedicineDraft(
+          name: 'Aspirin',
+          unit: MeasurementUnit.pills,
+          recurrenceType: RecurrenceType.daily,
+          startAt: DateTime(2026, 6, 1, 0, 0),
+        ),
+        const [DoseSlotDraft(hour: 19, minute: 30, quantity: 1.0)],
+      );
+
+      await coordinator.resyncNextAlarm(now: DateTime(2026, 6, 1, 18, 0));
+      final scheduled = gateway.scheduledAlarms.last;
+      expect(scheduled.title, equals('Taricordi'));
+      expect(scheduled.body, equals('Aspirin (1)'));
+      expect(scheduled.reminderMode, equals('lockscreenPopup'));
+      expect(scheduled.reRemindIntervalMinutes, equals(15));
+
+      final events = <ActiveReminderEvent>[];
+      final sub = coordinator.activeReminderStream.listen(events.add);
+
+      await coordinator.handleAlarmTriggered(
+        scheduled,
+        now: DateTime(2026, 6, 1, 19, 30),
+        alreadyNotified: true,
+      );
+
+      // Notification was already posted natively by TaricordiAlarmReceiver
+      expect(gateway.shownLockscreenAlarms, isEmpty);
+      expect(gateway.shownStandardNotifications, isEmpty);
+
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(events.length, equals(1));
+      expect(events.single.items.single.dose.medicine.id, equals(m1));
+      // Next day's alarm is chained
+      expect(gateway.scheduledAlarms.last.dueAt.toLocal(), equals(DateTime(2026, 6, 2, 19, 30)));
+      await sub.cancel();
+    });
+
+    test('handlePlatformNotificationAction routes confirm action and resyncs', () async {
+      final m1 = await medRepo.createMedicine(
+        MedicineDraft(
+          name: 'Aspirin',
+          unit: MeasurementUnit.pills,
+          recurrenceType: RecurrenceType.daily,
+          startAt: DateTime(2026, 6, 1, 0, 0),
+        ),
+        const [DoseSlotDraft(hour: 19, minute: 30, quantity: 1.0)],
+      );
+
+      final dueAt = DateTime(2026, 6, 1, 19, 30);
+      final payload = AlarmPayload.forGroup(
+        dueAt: dueAt,
+        doses: [DoseRef(medicineId: m1, scheduledAt: dueAt)],
+      );
+
+      await coordinator.handlePlatformNotificationAction(
+        'it.radeox.taricordi.ACTION_CONFIRM',
+        payload.notificationId,
+        payload,
+        now: DateTime(2026, 6, 1, 19, 31),
+      );
+
+      expect(gateway.cancelledNotificationIds, contains(payload.notificationId));
+      final logs = await logRepo.getLogsForMedicine(m1);
+      expect(logs.single.status, equals(DoseStatus.taken));
+      expect(gateway.scheduledAlarms.last.dueAt.toLocal(), equals(DateTime(2026, 6, 2, 19, 30)));
+    });
   });
 }

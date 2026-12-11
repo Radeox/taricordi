@@ -3,6 +3,17 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:taricordi/domain/alarm_models.dart';
 
+typedef AlarmTriggeredCallback = Future<void> Function(
+  AlarmPayload payload, {
+  required bool alreadyNotified,
+});
+typedef NotificationActionCallback = Future<void> Function(
+  String action,
+  int? notificationId,
+  AlarmPayload payload,
+);
+typedef SystemResyncCallback = Future<void> Function();
+
 abstract class AlarmPlatformGateway {
   Future<void> scheduleExactAlarm(AlarmPayload payload);
   Future<void> cancelScheduledAlarm();
@@ -11,6 +22,12 @@ abstract class AlarmPlatformGateway {
   Future<void> cancelNotification(int notificationId);
   Future<PlatformPermissionSnapshot> checkPermissions();
   Future<void> openPermissionSettings(ReminderPermission permission);
+  Future<void> bindHandlers({
+    required AlarmTriggeredCallback onAlarmTriggered,
+    required NotificationActionCallback onNotificationAction,
+    required SystemResyncCallback onSystemResync,
+  });
+  void unbindHandlers();
 }
 
 class FakeAlarmPlatformGateway implements AlarmPlatformGateway {
@@ -23,12 +40,53 @@ class FakeAlarmPlatformGateway implements AlarmPlatformGateway {
 
   bool throwExactAlarmPermissionOnSchedule = false;
 
+  AlarmTriggeredCallback? _onAlarmTriggered;
+  NotificationActionCallback? _onNotificationAction;
+  SystemResyncCallback? _onSystemResync;
+
   PlatformPermissionSnapshot permissionSnapshot = const PlatformPermissionSnapshot(
     notificationsGranted: true,
     exactAlarmsGranted: true,
     fullScreenIntentGranted: true,
     batteryOptimizationIgnored: true,
   );
+
+  @override
+  Future<void> bindHandlers({
+    required AlarmTriggeredCallback onAlarmTriggered,
+    required NotificationActionCallback onNotificationAction,
+    required SystemResyncCallback onSystemResync,
+  }) async {
+    _onAlarmTriggered = onAlarmTriggered;
+    _onNotificationAction = onNotificationAction;
+    _onSystemResync = onSystemResync;
+  }
+
+  @override
+  void unbindHandlers() {
+    _onAlarmTriggered = null;
+    _onNotificationAction = null;
+    _onSystemResync = null;
+  }
+
+  Future<void> simulateAlarmTriggered(
+    AlarmPayload payload, {
+    bool alreadyNotified = false,
+  }) async {
+    await _onAlarmTriggered?.call(payload, alreadyNotified: alreadyNotified);
+  }
+
+  Future<void> simulateNotificationAction(
+    String action,
+    int? notificationId,
+    AlarmPayload payload,
+  ) async {
+    await _onNotificationAction?.call(action, notificationId, payload);
+  }
+
+  Future<void> simulateSystemResync() async {
+    await _onSystemResync?.call();
+  }
 
   @override
   Future<void> scheduleExactAlarm(AlarmPayload payload) async {
@@ -126,6 +184,105 @@ class AndroidAlarmPlatformGateway implements AlarmPlatformGateway {
   @override
   Future<void> openPermissionSettings(ReminderPermission permission) async {
     await _channel.invokeMethod<void>('openPermissionSettings', {'permission': permission.name});
+  }
+
+  @override
+  Future<void> bindHandlers({
+    required AlarmTriggeredCallback onAlarmTriggered,
+    required NotificationActionCallback onNotificationAction,
+    required SystemResyncCallback onSystemResync,
+  }) async {
+    _channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'onAlarmTriggered':
+          final args = call.arguments;
+          if (args is Map) {
+            final payloadJson = args['payloadJson'];
+            final alreadyNotified = args['alreadyNotified'] == true;
+            if (payloadJson is String) {
+              final payload = _tryParsePayload(payloadJson);
+              if (payload != null) {
+                await onAlarmTriggered(payload, alreadyNotified: alreadyNotified);
+              }
+            }
+          }
+          break;
+        case 'onNotificationAction':
+          final args = call.arguments;
+          if (args is Map) {
+            final action = args['action'];
+            final rawNotifId = args['notificationId'];
+            final payloadJson = args['payloadJson'];
+            if (action is String && payloadJson is String) {
+              final payload = _tryParsePayload(payloadJson);
+              if (payload != null) {
+                final notifId = rawNotifId is int && rawNotifId > 0 ? rawNotifId : null;
+                await onNotificationAction(action, notifId, payload);
+              }
+            }
+          }
+          break;
+        case 'onSystemResync':
+          await onSystemResync();
+          break;
+      }
+    });
+
+    try {
+      final pending = await _channel.invokeMapMethod<String, dynamic>('drainPendingEvents');
+      if (pending == null) return;
+
+      final rawActions = pending['actions'];
+      if (rawActions is List) {
+        for (final entry in rawActions) {
+          if (entry is! Map) continue;
+          final action = entry['action'];
+          final rawNotifId = entry['notificationId'];
+          final payloadJson = entry['payloadJson'];
+          if (action is String && payloadJson is String) {
+            final payload = _tryParsePayload(payloadJson);
+            if (payload != null) {
+              final notifId = rawNotifId is int && rawNotifId > 0 ? rawNotifId : null;
+              await onNotificationAction(action, notifId, payload);
+            }
+          }
+        }
+      }
+
+      final rawAlarmEvent = pending['alarmEvent'];
+      if (rawAlarmEvent is Map) {
+        final payloadJson = rawAlarmEvent['payloadJson'];
+        final alreadyNotified = rawAlarmEvent['alreadyNotified'] == true;
+        if (payloadJson is String) {
+          final payload = _tryParsePayload(payloadJson);
+          if (payload != null) {
+            await onAlarmTriggered(payload, alreadyNotified: alreadyNotified);
+          }
+        }
+      }
+    } on MissingPluginException {
+      // Non-Android / test environment without platform channel implementation.
+    }
+  }
+
+  @override
+  void unbindHandlers() {
+    _channel.setMethodCallHandler(null);
+  }
+
+  AlarmPayload? _tryParsePayload(String payloadJson) {
+    try {
+      final decoded = jsonDecode(payloadJson);
+      if (decoded is Map<String, dynamic>) {
+        return AlarmPayload.fromJson(decoded);
+      }
+      if (decoded is Map) {
+        return AlarmPayload.fromJson(Map<String, dynamic>.from(decoded));
+      }
+    } catch (_) {
+      // Ignore malformed payloads.
+    }
+    return null;
   }
 
   Map<String, dynamic> _serializeEvent(ActiveReminderEvent event) {

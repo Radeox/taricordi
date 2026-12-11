@@ -40,11 +40,19 @@ class AlarmPayload {
     required this.notificationId,
     required this.dueAt,
     required this.doses,
+    this.title,
+    this.body,
+    this.reminderMode,
+    this.reRemindIntervalMinutes,
   });
 
   factory AlarmPayload.forGroup({
     required DateTime dueAt,
     required List<DoseRef> doses,
+    String? title,
+    String? body,
+    String? reminderMode,
+    int? reRemindIntervalMinutes,
   }) {
     if (doses.isEmpty) {
       throw ArgumentError('AlarmPayload must contain at least one DoseRef');
@@ -56,17 +64,29 @@ class AlarmPayload {
       notificationId: id == 0 ? 1 : id,
       dueAt: utcDue,
       doses: List<DoseRef>.unmodifiable(doses),
+      title: title,
+      body: body,
+      reminderMode: reminderMode,
+      reRemindIntervalMinutes: reRemindIntervalMinutes,
     );
   }
 
   final int notificationId;
   final DateTime dueAt;
   final List<DoseRef> doses;
+  final String? title;
+  final String? body;
+  final String? reminderMode;
+  final int? reRemindIntervalMinutes;
 
   Map<String, dynamic> toJson() => {
         'notificationId': notificationId,
         'dueAt': dueAt.toUtc().millisecondsSinceEpoch,
         'doses': doses.map((d) => d.toJson()).toList(growable: false),
+        if (title != null) 'title': title,
+        if (body != null) 'body': body,
+        if (reminderMode != null) 'reminderMode': reminderMode,
+        if (reRemindIntervalMinutes != null) 'reRemindIntervalMinutes': reRemindIntervalMinutes,
       };
 
   factory AlarmPayload.fromJson(Map<String, dynamic> json) {
@@ -87,6 +107,11 @@ class AlarmPayload {
       notificationId: notificationId,
       dueAt: DateTime.fromMillisecondsSinceEpoch(dueAtMs, isUtc: true),
       doses: List<DoseRef>.unmodifiable(doses),
+      title: json['title'] is String ? json['title'] as String : null,
+      body: json['body'] is String ? json['body'] as String : null,
+      reminderMode: json['reminderMode'] is String ? json['reminderMode'] as String : null,
+      reRemindIntervalMinutes:
+          json['reRemindIntervalMinutes'] is int ? json['reRemindIntervalMinutes'] as int : null,
     );
   }
 }

@@ -2,15 +2,10 @@ package it.radeox.taricordi
 
 import android.Manifest
 import android.app.AlarmManager
-import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -32,17 +27,27 @@ class MainActivity : FlutterActivity() {
         const val EXTRA_PAYLOAD_JSON = "extra_payload_json"
         const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
         const val EXTRA_FROM_LOCKSCREEN_ALARM = "extra_from_lockscreen_alarm"
+        const val EXTRA_ALREADY_NOTIFIED = "extra_already_notified"
         private const val REQ_POST_NOTIFICATIONS = 4001
 
         @Volatile
         var activeMethodChannel: MethodChannel? = null
+
+        @Volatile
+        var isForeground: Boolean = false
+
+        @Volatile
+        var isDartReady: Boolean = false
     }
+
+    private var pendingAlarmEvent: Map<String, Any?>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val fromLockscreenAlarm = intent?.getBooleanExtra(EXTRA_FROM_LOCKSCREEN_ALARM, false) == true
         updateLockscreenDisplay(fromLockscreenAlarm)
-        ensureNotificationChannels(this)
+        AlarmHelper.ensureNotificationChannels(this)
+        captureIntentPayload(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -50,7 +55,20 @@ class MainActivity : FlutterActivity() {
         setIntent(intent)
         val fromLockscreenAlarm = intent.getBooleanExtra(EXTRA_FROM_LOCKSCREEN_ALARM, false)
         updateLockscreenDisplay(fromLockscreenAlarm)
-        dispatchIntentPayloadIfPresent(intent)
+        captureIntentPayload(intent)
+        if (isDartReady) {
+            dispatchPendingAlarmEvent()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        isForeground = true
+    }
+
+    override fun onPause() {
+        isForeground = false
+        super.onPause()
     }
 
     private fun updateLockscreenDisplay(enabled: Boolean) {
@@ -67,17 +85,34 @@ class MainActivity : FlutterActivity() {
                 window.clearFlags(flags)
             }
         }
+        if (enabled) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        ensureNotificationChannels(this)
+        AlarmHelper.ensureNotificationChannels(this)
 
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_NAME)
         activeMethodChannel = channel
 
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
+                "drainPendingEvents" -> {
+                    isDartReady = true
+                    val alarmEvent = pendingAlarmEvent
+                    pendingAlarmEvent = null
+                    val actions = AlarmHelper.drainPendingActions(this)
+                    result.success(
+                        mapOf(
+                            "alarmEvent" to alarmEvent,
+                            "actions" to actions
+                        )
+                    )
+                }
                 "scheduleExactAlarm" -> {
                     val triggerAt = call.argument<Number>("triggerAtMillis")?.toLong()
                     val payloadJson = call.argument<String>("payloadJson")
@@ -86,14 +121,14 @@ class MainActivity : FlutterActivity() {
                         return@setMethodCallHandler
                     }
                     try {
-                        scheduleExactAlarm(this, triggerAt, payloadJson)
+                        AlarmHelper.scheduleExactAlarm(this, triggerAt, payloadJson)
                         result.success(null)
                     } catch (e: SecurityException) {
                         result.error("EXACT_ALARM_PERMISSION_DENIED", e.message, null)
                     }
                 }
                 "cancelScheduledAlarm" -> {
-                    cancelScheduledAlarm(this)
+                    AlarmHelper.cancelScheduledAlarm(this)
                     result.success(null)
                 }
                 "showLockscreenAlarm" -> {
@@ -102,7 +137,7 @@ class MainActivity : FlutterActivity() {
                     val body = call.argument<String>("body") ?: ""
                     val payloadJson = call.argument<String>("payloadJson") ?: "{}"
                     updateLockscreenDisplay(true)
-                    showLockscreenAlarmNotification(this, id, title, body, payloadJson)
+                    AlarmHelper.showLockscreenAlarmNotification(this, id, title, body, payloadJson)
                     result.success(null)
                 }
                 "showStandardNotification" -> {
@@ -110,7 +145,7 @@ class MainActivity : FlutterActivity() {
                     val title = call.argument<String>("title") ?: "Taricordi"
                     val body = call.argument<String>("body") ?: ""
                     val payloadJson = call.argument<String>("payloadJson") ?: "{}"
-                    showStandardReminderNotification(this, id, title, body, payloadJson)
+                    AlarmHelper.showStandardReminderNotification(this, id, title, body, payloadJson)
                     result.success(null)
                 }
                 "cancelNotification" -> {
@@ -131,18 +166,30 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
-
-        dispatchIntentPayloadIfPresent(intent)
     }
 
     override fun onDestroy() {
+        isForeground = false
+        isDartReady = false
         activeMethodChannel = null
         super.onDestroy()
     }
 
-    private fun dispatchIntentPayloadIfPresent(intent: Intent?) {
+    private fun captureIntentPayload(intent: Intent?) {
         val payloadJson = intent?.getStringExtra(EXTRA_PAYLOAD_JSON) ?: return
-        activeMethodChannel?.invokeMethod("onAlarmTriggered", mapOf("payloadJson" to payloadJson))
+        val alreadyNotified = intent.getBooleanExtra(EXTRA_ALREADY_NOTIFIED, false)
+        pendingAlarmEvent = mapOf(
+            "payloadJson" to payloadJson,
+            "alreadyNotified" to alreadyNotified
+        )
+        intent.removeExtra(EXTRA_PAYLOAD_JSON)
+        intent.removeExtra(EXTRA_ALREADY_NOTIFIED)
+    }
+
+    private fun dispatchPendingAlarmEvent() {
+        val event = pendingAlarmEvent ?: return
+        pendingAlarmEvent = null
+        activeMethodChannel?.invokeMethod("onAlarmTriggered", event)
     }
 
     private fun openPermissionSettings(permission: String) {
@@ -215,214 +262,6 @@ class MainActivity : FlutterActivity() {
             "exactAlarmsGranted" to exactAlarmsGranted,
             "fullScreenIntentGranted" to fullScreenIntentGranted,
             "batteryOptimizationIgnored" to batteryOptimizationIgnored
-        )
-    }
-
-    private fun ensureNotificationChannels(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        val alarmChannel = NotificationChannel(
-            ALARM_CHANNEL_ID,
-            "Taricordi Alarms",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Full-screen medication reminder alarms"
-            enableVibration(true)
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            setSound(
-                alarmSound,
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            )
-        }
-
-        val standardChannel = NotificationChannel(
-            NOTIFICATION_CHANNEL_ID,
-            "Taricordi Reminders",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Standard medication reminder notifications"
-            enableVibration(true)
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-        }
-
-        nm.createNotificationChannel(alarmChannel)
-        nm.createNotificationChannel(standardChannel)
-    }
-
-    private fun scheduleExactAlarm(context: Context, triggerAtMillis: Long, payloadJson: String) {
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
-            throw SecurityException("SCHEDULE_EXACT_ALARM not granted")
-        }
-
-        val intent = Intent(context, TaricordiAlarmReceiver::class.java).apply {
-            action = TaricordiAlarmReceiver.ACTION_ALARM_TRIGGERED
-            putExtra(EXTRA_PAYLOAD_JSON, payloadJson)
-        }
-        val pi = PendingIntent.getBroadcast(
-            context,
-            ALARM_REQUEST_CODE,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val showIntent = Intent(context, MainActivity::class.java)
-        val showPi = PendingIntent.getActivity(
-            context,
-            ALARM_REQUEST_CODE + 1,
-            showIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        am.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMillis, showPi), pi)
-    }
-
-    private fun cancelScheduledAlarm(context: Context) {
-        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val intent = Intent(context, TaricordiAlarmReceiver::class.java).apply {
-            action = TaricordiAlarmReceiver.ACTION_ALARM_TRIGGERED
-        }
-        val pi = PendingIntent.getBroadcast(
-            context,
-            ALARM_REQUEST_CODE,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        am.cancel(pi)
-    }
-
-    private fun showLockscreenAlarmNotification(
-        context: Context,
-        notificationId: Int,
-        title: String,
-        body: String,
-        payloadJson: String
-    ) {
-        val fullScreenIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(EXTRA_PAYLOAD_JSON, payloadJson)
-            putExtra(EXTRA_NOTIFICATION_ID, notificationId)
-            putExtra(EXTRA_FROM_LOCKSCREEN_ALARM, true)
-        }
-        val fullScreenPi = PendingIntent.getActivity(
-            context,
-            notificationId,
-            fullScreenIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val deletePi = buildActionPendingIntent(
-            context,
-            TaricordiAlarmReceiver.ACTION_DISMISS,
-            notificationId,
-            payloadJson,
-            notificationId * 10 + 4
-        )
-
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, ALARM_CHANNEL_ID)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(context)
-        }
-
-        val notification = builder
-            .setSmallIcon(R.drawable.ic_stat_taricordi)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setCategory(Notification.CATEGORY_ALARM)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setFullScreenIntent(fullScreenPi, true)
-            .setDeleteIntent(deletePi)
-            .setAutoCancel(false)
-            .build()
-
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(notificationId, notification)
-    }
-
-    private fun showStandardReminderNotification(
-        context: Context,
-        notificationId: Int,
-        title: String,
-        body: String,
-        payloadJson: String
-    ) {
-        val confirmPi = buildActionPendingIntent(
-            context,
-            TaricordiAlarmReceiver.ACTION_CONFIRM,
-            notificationId,
-            payloadJson,
-            notificationId * 10 + 1
-        )
-        val skipPi = buildActionPendingIntent(
-            context,
-            TaricordiAlarmReceiver.ACTION_SKIP,
-            notificationId,
-            payloadJson,
-            notificationId * 10 + 2
-        )
-        val delayPi = buildActionPendingIntent(
-            context,
-            TaricordiAlarmReceiver.ACTION_DELAY,
-            notificationId,
-            payloadJson,
-            notificationId * 10 + 3
-        )
-        val deletePi = buildActionPendingIntent(
-            context,
-            TaricordiAlarmReceiver.ACTION_DISMISS,
-            notificationId,
-            payloadJson,
-            notificationId * 10 + 4
-        )
-
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, NOTIFICATION_CHANNEL_ID)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(context)
-        }
-
-        val notification = builder
-            .setSmallIcon(R.drawable.ic_stat_taricordi)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setCategory(Notification.CATEGORY_REMINDER)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .addAction(Notification.Action.Builder(null, "Confirm", confirmPi).build())
-            .addAction(Notification.Action.Builder(null, "Skip", skipPi).build())
-            .addAction(Notification.Action.Builder(null, "Delay", delayPi).build())
-            .setDeleteIntent(deletePi)
-            .setAutoCancel(true)
-            .build()
-
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(notificationId, notification)
-    }
-
-    private fun buildActionPendingIntent(
-        context: Context,
-        action: String,
-        notificationId: Int,
-        payloadJson: String,
-        requestCode: Int
-    ): PendingIntent {
-        val intent = Intent(context, TaricordiAlarmReceiver::class.java).apply {
-            this.action = action
-            putExtra(EXTRA_NOTIFICATION_ID, notificationId)
-            putExtra(EXTRA_PAYLOAD_JSON, payloadJson)
-        }
-        return PendingIntent.getBroadcast(
-            context,
-            requestCode,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
 }

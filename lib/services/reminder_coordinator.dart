@@ -51,6 +51,11 @@ class ReminderCoordinator {
       return true;
     }
 
+    final settings = await _settingsRepo.getSettings();
+    final summary = nextGroup.doses
+        .map((d) => '${d.medicine.name} (${_formatQuantity(d.expectedQuantity)})')
+        .join(', ');
+
     final payload = AlarmPayload.forGroup(
       dueAt: nextGroup.dueAt,
       doses: nextGroup.doses
@@ -61,6 +66,10 @@ class ReminderCoordinator {
             ),
           )
           .toList(growable: false),
+      title: 'Taricordi',
+      body: summary,
+      reminderMode: settings.reminderMode.name,
+      reRemindIntervalMinutes: settings.reRemindIntervalMinutes,
     );
 
     try {
@@ -74,6 +83,7 @@ class ReminderCoordinator {
   Future<void> handleAlarmTriggered(
     AlarmPayload payload, {
     DateTime? now,
+    bool alreadyNotified = false,
   }) async {
     final referenceNow = now ?? DateTime.now();
     final activeItems = <ActiveReminderItem>[];
@@ -121,16 +131,48 @@ class ReminderCoordinator {
 
       final settings = await _settingsRepo.getSettings();
       if (settings.reminderMode == ReminderMode.lockscreenPopup) {
-        await _gateway.showLockscreenAlarm(event);
+        if (!alreadyNotified) {
+          await _gateway.showLockscreenAlarm(event);
+        }
         if (!_activeReminderController.isClosed) {
           _activeReminderController.add(event);
         }
       } else {
-        await _gateway.showStandardNotification(event);
+        if (!alreadyNotified) {
+          await _gateway.showStandardNotification(event);
+        }
       }
+    } else if (alreadyNotified) {
+      await _gateway.cancelNotification(payload.notificationId);
     }
 
     await resyncNextAlarm(now: payload.dueAt.toLocal());
+  }
+
+  Future<void> handlePlatformNotificationAction(
+    String action,
+    int? notificationId,
+    AlarmPayload payload, {
+    DateTime? now,
+  }) async {
+    switch (action) {
+      case 'it.radeox.taricordi.ACTION_CONFIRM':
+        await handleActionConfirm(payload.doses, notificationId: notificationId, now: now);
+        break;
+      case 'it.radeox.taricordi.ACTION_SKIP':
+        await handleActionSkip(payload.doses, notificationId: notificationId, now: now);
+        break;
+      case 'it.radeox.taricordi.ACTION_DELAY':
+        await handleActionDelay(payload.doses, notificationId: notificationId, now: now);
+        break;
+      case 'it.radeox.taricordi.ACTION_DISMISS':
+        await handleActionDismiss(payload.doses, notificationId: notificationId, now: now);
+        break;
+    }
+  }
+
+  String _formatQuantity(double value) {
+    return value == value.roundToDouble() ? value.toInt().toString() : value.toString();
   }
 
   Future<void> handleActionConfirm(

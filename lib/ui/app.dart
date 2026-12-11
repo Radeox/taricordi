@@ -7,6 +7,7 @@ import 'package:taricordi/domain/enums.dart';
 import 'package:taricordi/domain/models.dart';
 import 'package:taricordi/l10n/generated/app_localizations.dart';
 import 'package:taricordi/providers/app_providers.dart';
+import 'package:taricordi/services/alarm_platform_gateway.dart';
 import 'package:taricordi/ui/screens/calendar_screen.dart';
 import 'package:taricordi/ui/screens/lockscreen_reminder_screen.dart';
 import 'package:taricordi/ui/screens/medicines_screen.dart';
@@ -25,36 +26,96 @@ class TaricordiApp extends ConsumerStatefulWidget {
 class _TaricordiAppState extends ConsumerState<TaricordiApp> with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   StreamSubscription<ActiveReminderEvent>? _reminderSub;
+  AlarmPlatformGateway? _gateway;
+  int? _activeLockscreenNotificationId;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final coordinator = ref.read(reminderCoordinatorProvider);
+    _gateway = ref.read(alarmPlatformGatewayProvider);
     _reminderSub = coordinator.activeReminderStream.listen(_onActiveReminder);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_bootstrapPlatformBridge());
+    });
+  }
+
+  Future<void> _bootstrapPlatformBridge() async {
+    final coordinator = ref.read(reminderCoordinatorProvider);
+    final gateway = _gateway;
+    if (gateway == null) return;
+
+    await gateway.bindHandlers(
+      onAlarmTriggered: (payload, {required alreadyNotified}) async {
+        final now = ref.read(clockProvider)();
+        await coordinator.handleAlarmTriggered(
+          payload,
+          now: now,
+          alreadyNotified: alreadyNotified,
+        );
+        if (mounted) {
+          ref.read(calendarRefreshTickProvider.notifier).state++;
+        }
+      },
+      onNotificationAction: (action, notificationId, payload) async {
+        final now = ref.read(clockProvider)();
+        await coordinator.handlePlatformNotificationAction(
+          action,
+          notificationId,
+          payload,
+          now: now,
+        );
+        if (mounted) {
+          ref.read(calendarRefreshTickProvider.notifier).state++;
+        }
+      },
+      onSystemResync: () async {
+        final now = ref.read(clockProvider)();
+        await coordinator.handleSystemResync(now: now);
+      },
+    );
+
+    if (mounted) {
+      await coordinator.resyncNextAlarm(now: ref.read(clockProvider)());
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.invalidate(reminderHealthProvider);
+      ref.read(calendarRefreshTickProvider.notifier).state++;
+      unawaited(
+        ref.read(reminderCoordinatorProvider).resyncNextAlarm(now: ref.read(clockProvider)()),
+      );
     }
   }
 
   void _onActiveReminder(ActiveReminderEvent event) {
     final nav = _navigatorKey.currentState;
     if (nav == null) return;
-    nav.push(
-      MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (_) => LockscreenReminderScreen(event: event),
-      ),
-    );
+    if (_activeLockscreenNotificationId == event.notificationId) return;
+    _activeLockscreenNotificationId = event.notificationId;
+    nav
+        .push(
+          MaterialPageRoute<void>(
+            fullscreenDialog: true,
+            builder: (_) => LockscreenReminderScreen(event: event),
+          ),
+        )
+        .whenComplete(() {
+          if (_activeLockscreenNotificationId == event.notificationId) {
+            _activeLockscreenNotificationId = null;
+          }
+        });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _gateway?.unbindHandlers();
     _reminderSub?.cancel();
     super.dispose();
   }
