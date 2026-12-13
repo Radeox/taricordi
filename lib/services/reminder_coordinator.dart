@@ -55,7 +55,11 @@ class ReminderCoordinator {
   Future<bool> resyncNextAlarm({DateTime? now}) async {
     final referenceNow = (now ?? DateTime.now()).toLocal();
     final overdueToday = await _scheduleEngine.getOverdueDosesForDay(now: referenceNow);
-    final nextGroup = await _scheduleEngine.getNextPendingDoseGroup(after: referenceNow);
+    final upcomingGroups = await _scheduleEngine.getUpcomingPendingDoseGroups(
+      after: referenceNow,
+      maxGroups: 32,
+    );
+    final nextGroup = upcomingGroups.isEmpty ? null : upcomingGroups.first;
 
     if (overdueToday.isEmpty && nextGroup == null) {
       await _gateway.cancelScheduledAlarm();
@@ -65,12 +69,14 @@ class ReminderCoordinator {
     final settings = await _settingsRepo.getSettings();
     late final DateTime targetDueAt;
     late final List<ScheduledDose> targetDoses;
+    late final List<ScheduledDoseGroup> remainingUpcomingGroups;
 
     if (overdueToday.isNotEmpty) {
       final reRemindAt = referenceNow.add(Duration(minutes: settings.reRemindIntervalMinutes));
       if (nextGroup == null || reRemindAt.isBefore(nextGroup.dueAt)) {
         targetDueAt = reRemindAt;
         targetDoses = _mergeAndSortDoses(overdueToday);
+        remainingUpcomingGroups = upcomingGroups;
       } else {
         targetDueAt = nextGroup.dueAt;
         if (_isSameLocalDay(nextGroup.dueAt, referenceNow)) {
@@ -78,34 +84,44 @@ class ReminderCoordinator {
         } else {
           targetDoses = _mergeAndSortDoses(nextGroup.doses);
         }
+        remainingUpcomingGroups = upcomingGroups.skip(1).toList(growable: false);
       }
     } else {
       targetDueAt = nextGroup!.dueAt;
       targetDoses = _mergeAndSortDoses(nextGroup.doses);
+      remainingUpcomingGroups = upcomingGroups.skip(1).toList(growable: false);
     }
 
-    final summary = targetDoses
-        .map((d) => '${d.medicine.name} (${_formatQuantity(d.expectedQuantity)})')
-        .join(', ');
+    AlarmPayload buildPayload(DateTime dueAt, List<ScheduledDose> doses) {
+      final summary = doses
+          .map((d) => '${d.medicine.name} (${_formatQuantity(d.expectedQuantity)})')
+          .join(', ');
+      return AlarmPayload.forGroup(
+        dueAt: dueAt,
+        doses: doses
+            .map(
+              (d) => DoseRef(
+                medicineId: d.medicine.id,
+                scheduledAt: d.scheduledAt,
+                label: '${d.medicine.name} (${_formatQuantity(d.expectedQuantity)})',
+              ),
+            )
+            .toList(growable: false),
+        title: 'Taricordi',
+        body: summary,
+        reminderMode: settings.reminderMode.name,
+        reRemindIntervalMinutes: settings.reRemindIntervalMinutes,
+        defaultDelayMinutes: settings.defaultDelayMinutes,
+      );
+    }
 
-    final payload = AlarmPayload.forGroup(
-      dueAt: targetDueAt,
-      doses: targetDoses
-          .map(
-            (d) => DoseRef(
-              medicineId: d.medicine.id,
-              scheduledAt: d.scheduledAt,
-            ),
-          )
-          .toList(growable: false),
-      title: 'Taricordi',
-      body: summary,
-      reminderMode: settings.reminderMode.name,
-      reRemindIntervalMinutes: settings.reRemindIntervalMinutes,
-    );
+    final payload = buildPayload(targetDueAt, targetDoses);
+    final upcomingPayloads = remainingUpcomingGroups
+        .map((g) => buildPayload(g.dueAt, _mergeAndSortDoses(g.doses)))
+        .toList(growable: false);
 
     try {
-      await _gateway.scheduleExactAlarm(payload);
+      await _gateway.scheduleExactAlarm(payload, upcomingAlarms: upcomingPayloads);
       return true;
     } on ExactAlarmPermissionException {
       return false;

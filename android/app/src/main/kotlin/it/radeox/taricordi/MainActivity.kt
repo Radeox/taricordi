@@ -128,8 +128,15 @@ class MainActivity : FlutterActivity() {
                         result.error("INVALID_ARGS", "triggerAtMillis and payloadJson required", null)
                         return@setMethodCallHandler
                     }
+                    val rawUpcoming = call.argument<List<*>>("upcomingAlarms")
+                    val upcomingAlarms = rawUpcoming?.mapNotNull { entry ->
+                        val map = entry as? Map<*, *> ?: return@mapNotNull null
+                        val uTrigger = (map["triggerAtMillis"] as? Number)?.toLong() ?: return@mapNotNull null
+                        val uPayload = map["payloadJson"] as? String ?: return@mapNotNull null
+                        ScheduledAlarmEntry(uTrigger, uPayload)
+                    } ?: emptyList()
                     try {
-                        AlarmHelper.scheduleExactAlarm(this, triggerAt, payloadJson)
+                        AlarmHelper.scheduleExactAlarm(this, triggerAt, payloadJson, upcomingAlarms)
                         result.success(null)
                     } catch (e: SecurityException) {
                         result.error("EXACT_ALARM_PERMISSION_DENIED", e.message, null)

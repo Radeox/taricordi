@@ -61,8 +61,8 @@ class _TaricordiAppState extends ConsumerState<TaricordiApp> with WidgetsBinding
           ref.read(calendarRefreshTickProvider.notifier).state++;
         }
       },
-      onNotificationAction: (action, notificationId, payload) async {
-        final now = ref.read(clockProvider)();
+      onNotificationAction: (action, notificationId, payload, {actedAt}) async {
+        final now = actedAt ?? ref.read(clockProvider)();
         await coordinator.handlePlatformNotificationAction(
           action,
           notificationId,

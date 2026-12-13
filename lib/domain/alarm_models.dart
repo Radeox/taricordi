@@ -12,14 +12,17 @@ class DoseRef {
   const DoseRef({
     required this.medicineId,
     required this.scheduledAt,
+    this.label,
   });
 
   final int medicineId;
   final DateTime scheduledAt;
+  final String? label;
 
   Map<String, dynamic> toJson() => {
         'medicineId': medicineId,
         'scheduledAt': scheduledAt.toUtc().millisecondsSinceEpoch,
+        if (label != null) 'label': label,
       };
 
   factory DoseRef.fromJson(Map<String, dynamic> json) {
@@ -31,6 +34,7 @@ class DoseRef {
     return DoseRef(
       medicineId: medId,
       scheduledAt: DateTime.fromMillisecondsSinceEpoch(schedMs, isUtc: true),
+      label: json['label'] is String ? json['label'] as String : null,
     );
   }
 }
@@ -44,6 +48,7 @@ class AlarmPayload {
     this.body,
     this.reminderMode,
     this.reRemindIntervalMinutes,
+    this.defaultDelayMinutes,
   });
 
   factory AlarmPayload.forGroup({
@@ -53,6 +58,7 @@ class AlarmPayload {
     String? body,
     String? reminderMode,
     int? reRemindIntervalMinutes,
+    int? defaultDelayMinutes,
   }) {
     if (doses.isEmpty) {
       throw ArgumentError('AlarmPayload must contain at least one DoseRef');
@@ -68,6 +74,7 @@ class AlarmPayload {
       body: body,
       reminderMode: reminderMode,
       reRemindIntervalMinutes: reRemindIntervalMinutes,
+      defaultDelayMinutes: defaultDelayMinutes,
     );
   }
 
@@ -78,6 +85,7 @@ class AlarmPayload {
   final String? body;
   final String? reminderMode;
   final int? reRemindIntervalMinutes;
+  final int? defaultDelayMinutes;
 
   Map<String, dynamic> toJson() => {
         'notificationId': notificationId,
@@ -87,6 +95,7 @@ class AlarmPayload {
         if (body != null) 'body': body,
         if (reminderMode != null) 'reminderMode': reminderMode,
         if (reRemindIntervalMinutes != null) 'reRemindIntervalMinutes': reRemindIntervalMinutes,
+        if (defaultDelayMinutes != null) 'defaultDelayMinutes': defaultDelayMinutes,
       };
 
   factory AlarmPayload.fromJson(Map<String, dynamic> json) {
@@ -112,6 +121,8 @@ class AlarmPayload {
       reminderMode: json['reminderMode'] is String ? json['reminderMode'] as String : null,
       reRemindIntervalMinutes:
           json['reRemindIntervalMinutes'] is int ? json['reRemindIntervalMinutes'] as int : null,
+      defaultDelayMinutes:
+          json['defaultDelayMinutes'] is int ? json['defaultDelayMinutes'] as int : null,
     );
   }
 }

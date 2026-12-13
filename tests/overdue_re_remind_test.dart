@@ -145,6 +145,152 @@ void main() {
       // Count occurrences of scheduleFallbackReRemindIfNeeded: must appear in ACTION_ALARM_TRIGGERED and ACTION_DISMISS
       final matches = 'scheduleFallbackReRemindIfNeeded'.allMatches(receiver).length;
       expect(matches, greaterThanOrEqualTo(2));
+      expect(receiver, contains('handleResolvedActionInBackground'));
+      expect(receiver, contains('handleDelayActionInBackground'));
+    });
+
+    test('skipping 19:00 schedules 19:30 with upcoming queue and 19:30 re-reminds when unanswered',
+        () async {
+      final s = await settingsRepo.getSettings();
+      await settingsRepo.updateSettings(
+        s.copyWith(reRemindIntervalMinutes: 15, defaultDelayMinutes: 30),
+      );
+
+      final med1900 = await medRepo.createMedicine(
+        MedicineDraft(
+          name: 'EveningEarly',
+          unit: MeasurementUnit.pills,
+          recurrenceType: RecurrenceType.daily,
+          startAt: DateTime(2026, 6, 1, 0, 0),
+        ),
+        const [DoseSlotDraft(hour: 19, minute: 0, quantity: 1.0)],
+      );
+      final med1930 = await medRepo.createMedicine(
+        MedicineDraft(
+          name: 'EveningMain',
+          unit: MeasurementUnit.pills,
+          recurrenceType: RecurrenceType.daily,
+          startAt: DateTime(2026, 6, 1, 0, 0),
+        ),
+        const [DoseSlotDraft(hour: 19, minute: 30, quantity: 2.0)],
+      );
+
+      // Before 19:00: primary alarm is 19:00, upcoming queue starts with 19:30 and carries metadata
+      await coordinator.resyncNextAlarm(now: DateTime(2026, 6, 1, 18, 0));
+      final armed1900 = gateway.scheduledAlarms.last;
+      final upcomingBefore1900 = gateway.scheduledUpcomingAlarms.last;
+      expect(armed1900.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 19, 0)));
+      expect(armed1900.defaultDelayMinutes, equals(30));
+      expect(armed1900.doses.single.label, equals('EveningEarly (1)'));
+      expect(upcomingBefore1900, isNotEmpty);
+      expect(upcomingBefore1900.first.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 19, 30)));
+      expect(upcomingBefore1900.first.doses.single.medicineId, equals(med1930));
+      expect(upcomingBefore1900.first.doses.single.label, equals('EveningMain (2)'));
+
+      // Skip 19:00 at 19:01 -> arms 19:30 immediately
+      await coordinator.handleActionSkip(
+        [DoseRef(medicineId: med1900, scheduledAt: DateTime(2026, 6, 1, 19, 0))],
+        notificationId: armed1900.notificationId,
+        now: DateTime(2026, 6, 1, 19, 1),
+      );
+      final armed1930 = gateway.scheduledAlarms.last;
+      expect(armed1930.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 19, 30)));
+      expect(armed1930.doses.single.medicineId, equals(med1930));
+
+      // 19:30 fires unanswered -> re-arms for 19:45
+      await coordinator.handleAlarmTriggered(
+        armed1930,
+        now: DateTime(2026, 6, 1, 19, 30),
+      );
+      expect(gateway.scheduledAlarms.last.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 19, 45)));
+      expect(gateway.scheduledAlarms.last.doses.single.medicineId, equals(med1930));
+    });
+
+    test('resyncNextAlarm keeps nextGroup in upcomingAlarms when re-remind fires earlier', () async {
+      final s = await settingsRepo.getSettings();
+      await settingsRepo.updateSettings(s.copyWith(reRemindIntervalMinutes: 15));
+
+      await medRepo.createMedicine(
+        MedicineDraft(
+          name: 'Med1900',
+          unit: MeasurementUnit.pills,
+          recurrenceType: RecurrenceType.daily,
+          startAt: DateTime(2026, 6, 1, 0, 0),
+        ),
+        const [DoseSlotDraft(hour: 19, minute: 0, quantity: 1.0)],
+      );
+      final med1930 = await medRepo.createMedicine(
+        MedicineDraft(
+          name: 'Med1930',
+          unit: MeasurementUnit.pills,
+          recurrenceType: RecurrenceType.daily,
+          startAt: DateTime(2026, 6, 1, 0, 0),
+        ),
+        const [DoseSlotDraft(hour: 19, minute: 30, quantity: 1.0)],
+      );
+
+      // At 19:00, Med1900 is overdue -> re-remind armed for 19:15, and 19:30 MUST be first in upcomingAlarms
+      await coordinator.resyncNextAlarm(now: DateTime(2026, 6, 1, 19, 0));
+      expect(gateway.scheduledAlarms.last.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 19, 15)));
+      expect(gateway.scheduledUpcomingAlarms.last.first.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 19, 30)));
+      expect(gateway.scheduledUpcomingAlarms.last.first.doses.single.medicineId, equals(med1930));
+    });
+
+    test('delayed dose with sub-minute seconds in current minute is never scheduled in the past',
+        () async {
+      final medId = await medRepo.createMedicine(
+        MedicineDraft(
+          name: 'TimedMed',
+          unit: MeasurementUnit.pills,
+          recurrenceType: RecurrenceType.daily,
+          startAt: DateTime(2026, 6, 1, 0, 0),
+        ),
+        const [DoseSlotDraft(hour: 18, minute: 50, quantity: 1.0)],
+      );
+
+      // Delayed at 18:50:45 by 10m -> effectiveDueAt = 19:00:45
+      await actions.delayDose(
+        medId,
+        DateTime(2026, 6, 1, 18, 50),
+        delay: const Duration(minutes: 10),
+        now: DateTime(2026, 6, 1, 18, 50, 45),
+      );
+
+      // Resync at 19:00:20 -> must NOT truncate to 19:00:00 (past); must schedule 19:00:45
+      final now = DateTime(2026, 6, 1, 19, 0, 20);
+      await coordinator.resyncNextAlarm(now: now);
+      final scheduledDue = gateway.scheduledAlarms.last.dueAt.toLocal();
+      expect(scheduledDue.isAfter(now), isTrue);
+      expect(scheduledDue, equals(DateTime(2026, 6, 1, 19, 0, 45)));
+    });
+
+    test('getNextPendingDoseGroup includes both delayed and regular doses of same medicine at same minute',
+        () async {
+      final medId = await medRepo.createMedicine(
+        MedicineDraft(
+          name: 'DualSlotMed',
+          unit: MeasurementUnit.pills,
+          recurrenceType: RecurrenceType.daily,
+          startAt: DateTime(2026, 6, 1, 0, 0),
+        ),
+        const [
+          DoseSlotDraft(hour: 19, minute: 0, quantity: 1.0),
+          DoseSlotDraft(hour: 19, minute: 30, quantity: 1.0),
+        ],
+      );
+
+      // Delay 19:00 slot by 30m -> lands on 19:30 alongside regular 19:30 slot
+      await actions.delayDose(
+        medId,
+        DateTime(2026, 6, 1, 19, 0),
+        delay: const Duration(minutes: 30),
+        now: DateTime(2026, 6, 1, 19, 0),
+      );
+
+      final group = await engine.getNextPendingDoseGroup(after: DateTime(2026, 6, 1, 19, 5));
+      expect(group, isNotNull);
+      expect(group!.dueAt, equals(DateTime(2026, 6, 1, 19, 30)));
+      expect(group.doses.length, equals(2));
     });
   });
 }

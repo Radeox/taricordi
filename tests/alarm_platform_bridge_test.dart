@@ -75,7 +75,7 @@ void main() {
         onAlarmTriggered: (p, {required alreadyNotified}) async {
           receivedAlarms.add((p, alreadyNotified));
         },
-        onNotificationAction: (action, notifId, p) async {
+        onNotificationAction: (action, notifId, p, {actedAt}) async {
           receivedActions.add((action, notifId, p));
         },
         onSystemResync: () async {
@@ -111,7 +111,7 @@ void main() {
         onAlarmTriggered: (p, {required alreadyNotified}) async {
           receivedAlarms.add((p, alreadyNotified));
         },
-        onNotificationAction: (action, notifId, p) async {
+        onNotificationAction: (action, notifId, p, {actedAt}) async {
           receivedActions.add((action, notifId, p));
         },
         onSystemResync: () async {
@@ -165,6 +165,64 @@ void main() {
       expect(receivedActions.length, equals(1));
       expect(receivedActions.single.$1, equals('it.radeox.taricordi.ACTION_CONFIRM'));
       expect(resyncCount, equals(1));
+    });
+
+    test('scheduleExactAlarm sends upcomingAlarms and drainPendingEvents preserves actedAtMillis',
+        () async {
+      final due1900 = DateTime.utc(2026, 6, 1, 19, 0);
+      final due1930 = DateTime.utc(2026, 6, 1, 19, 30);
+      final actedAt = DateTime.utc(2026, 6, 1, 19, 2);
+
+      final p1900 = AlarmPayload.forGroup(
+        dueAt: due1900,
+        doses: [DoseRef(medicineId: 1, scheduledAt: due1900, label: 'MedA (1)')],
+        defaultDelayMinutes: 30,
+      );
+      final p1930 = AlarmPayload.forGroup(
+        dueAt: due1930,
+        doses: [DoseRef(medicineId: 2, scheduledAt: due1930, label: 'MedB (1)')],
+        defaultDelayMinutes: 30,
+      );
+
+      Map<String, dynamic>? capturedScheduleArgs;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'scheduleExactAlarm') {
+          capturedScheduleArgs = Map<String, dynamic>.from(call.arguments as Map);
+          return null;
+        }
+        if (call.method == 'drainPendingEvents') {
+          return <String, dynamic>{
+            'actions': <Map<String, dynamic>>[
+              {
+                'action': 'it.radeox.taricordi.ACTION_DELAY',
+                'notificationId': p1900.notificationId,
+                'payloadJson': jsonEncode(p1900.toJson()),
+                'actedAtMillis': actedAt.millisecondsSinceEpoch,
+              },
+            ],
+            'alarmEvent': null,
+          };
+        }
+        return null;
+      });
+
+      await gateway.scheduleExactAlarm(p1900, upcomingAlarms: [p1930]);
+      expect(capturedScheduleArgs, isNotNull);
+      final upcoming = capturedScheduleArgs!['upcomingAlarms'] as List<dynamic>;
+      expect(upcoming.length, equals(1));
+      final firstUpcoming = Map<String, dynamic>.from(upcoming.single as Map);
+      expect(firstUpcoming['triggerAtMillis'], equals(due1930.millisecondsSinceEpoch));
+
+      DateTime? receivedActedAt;
+      await gateway.bindHandlers(
+        onAlarmTriggered: (_, {required alreadyNotified}) async {},
+        onNotificationAction: (_, __, ___, {actedAt}) async {
+          receivedActedAt = actedAt;
+        },
+        onSystemResync: () async {},
+      );
+      expect(receivedActedAt?.toUtc(), equals(actedAt));
     });
   });
 

@@ -211,12 +211,21 @@ class ScheduleEngine {
         now: afterLocal,
       );
 
+      DateTime? earliestBucket;
       for (final dose in expanded) {
         final isActionable =
             dose.status == ScheduledDoseStatus.pending || dose.status == ScheduledDoseStatus.delayed;
         if (isActionable && dose.effectiveDueAt.isAfter(afterLocal)) {
-          candidates.add(dose);
-          break; // earliest actionable dose for this medicine
+          final local = dose.effectiveDueAt.toLocal();
+          final bucket = DateTime(local.year, local.month, local.day, local.hour, local.minute);
+          if (earliestBucket == null) {
+            earliestBucket = bucket;
+            candidates.add(dose);
+          } else if (bucket == earliestBucket) {
+            candidates.add(dose);
+          } else {
+            break; // earliest actionable minute bucket for this medicine
+          }
         }
       }
     }
@@ -224,7 +233,75 @@ class ScheduleEngine {
     if (candidates.isEmpty) return null;
 
     final groups = groupByEffectiveTime(candidates);
-    return groups.first;
+    return _clampGroupDueAfter(groups.first, afterLocal);
+  }
+
+  Future<List<ScheduledDoseGroup>> getUpcomingPendingDoseGroups({
+    required DateTime after,
+    int maxGroups = 32,
+    Duration lookahead = const Duration(days: 30),
+  }) async {
+    if (maxGroups <= 0) return const [];
+    final afterLocal = after.toLocal();
+    final untilLocal = afterLocal.add(lookahead);
+    final medicines = await _medicineRepo.getAllMedicines();
+    final activeMedicines = medicines.where((m) => !m.medicine.isPaused).toList();
+    if (activeMedicines.isEmpty) return const [];
+
+    final logs = await _doseLogRepo.getLogsAffectingRange(afterLocal, untilLocal);
+    final delayedLogs = await _doseLogRepo.getDelayedLogsAfter(afterLocal, untilLocal);
+
+    final logsByMed = <int, Map<int, DoseLog>>{};
+    for (final log in [...logs, ...delayedLogs]) {
+      logsByMed.putIfAbsent(log.medicineId, () => {})[log.scheduledAt.toUtc().millisecondsSinceEpoch] =
+          log;
+    }
+
+    final candidates = <ScheduledDose>[];
+    for (final item in activeMedicines) {
+      final med = item.medicine;
+      final medLogs = logsByMed[med.id]?.values.toList() ?? const <DoseLog>[];
+      final expanded = expandMedicineForRange(
+        item,
+        medLogs,
+        afterLocal,
+        untilLocal.add(const Duration(milliseconds: 1)),
+        now: afterLocal,
+      );
+
+      for (final dose in expanded) {
+        final isActionable =
+            dose.status == ScheduledDoseStatus.pending || dose.status == ScheduledDoseStatus.delayed;
+        if (isActionable && dose.effectiveDueAt.isAfter(afterLocal)) {
+          candidates.add(dose);
+        }
+      }
+    }
+
+    if (candidates.isEmpty) {
+      final fallback = await getNextPendingDoseGroup(after: afterLocal);
+      return fallback == null ? const [] : [fallback];
+    }
+
+    final groups = groupByEffectiveTime(candidates);
+    final result = <ScheduledDoseGroup>[];
+    for (var i = 0; i < groups.length && result.length < maxGroups; i++) {
+      final group = groups[i];
+      result.add(i == 0 ? _clampGroupDueAfter(group, afterLocal) : group);
+    }
+    return List<ScheduledDoseGroup>.unmodifiable(result);
+  }
+
+  ScheduledDoseGroup _clampGroupDueAfter(ScheduledDoseGroup group, DateTime afterLocal) {
+    if (group.dueAt.isAfter(afterLocal)) return group;
+    DateTime earliest = group.doses.first.effectiveDueAt.toLocal();
+    for (final d in group.doses.skip(1)) {
+      final local = d.effectiveDueAt.toLocal();
+      if (local.isBefore(earliest)) {
+        earliest = local;
+      }
+    }
+    return ScheduledDoseGroup(dueAt: earliest, doses: group.doses);
   }
 
   Future<List<ScheduledDose>> getOverdueDosesForDay({

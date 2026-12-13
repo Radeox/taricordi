@@ -17,6 +17,7 @@ object AlarmHelper {
     private const val PREFS_NAME = "taricordi_alarm_prefs"
     private const val KEY_TRIGGER_AT_MILLIS = "scheduled_trigger_at_millis"
     private const val KEY_PAYLOAD_JSON = "scheduled_payload_json"
+    private const val KEY_UPCOMING_ALARMS_JSON = "upcoming_alarms_json"
     private const val KEY_PENDING_ACTIONS = "pending_notification_actions"
     private const val KEY_ACTIVE_NOTIFICATION_ID = "active_notification_id"
 
@@ -57,7 +58,12 @@ object AlarmHelper {
         nm.createNotificationChannel(standardChannel)
     }
 
-    fun scheduleExactAlarm(context: Context, triggerAtMillis: Long, payloadJson: String) {
+    fun scheduleExactAlarm(
+        context: Context,
+        triggerAtMillis: Long,
+        payloadJson: String,
+        upcomingAlarms: List<ScheduledAlarmEntry>? = null
+    ) {
         ensureNotificationChannels(context)
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
@@ -84,6 +90,9 @@ object AlarmHelper {
         )
         am.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMillis, showPi), pi)
         savePersistedAlarm(context, triggerAtMillis, payloadJson)
+        if (upcomingAlarms != null) {
+            saveUpcomingAlarms(context, upcomingAlarms)
+        }
     }
 
     fun cancelScheduledAlarm(context: Context) {
@@ -99,6 +108,7 @@ object AlarmHelper {
         )
         am.cancel(pi)
         clearPersistedAlarm(context)
+        clearUpcomingAlarms(context)
     }
 
     fun showNotificationFromPayload(context: Context, payloadJson: String) {
@@ -331,35 +341,129 @@ object AlarmHelper {
     }
 
     fun restorePersistedAlarm(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val triggerAt = prefs.getLong(KEY_TRIGGER_AT_MILLIS, -1L)
-        val payloadJson = prefs.getString(KEY_PAYLOAD_JSON, null) ?: return
-        if (triggerAt <= 0L) return
+        val persisted = loadPersistedAlarm(context)
+        val upcoming = loadUpcomingAlarms(context)
+        if (persisted == null && upcoming.isEmpty()) return
 
-        val now = System.currentTimeMillis()
-        if (triggerAt > now) {
+        val result = NativeAlarmScheduler.onRestoreAfterReboot(
+            nowMillis = System.currentTimeMillis(),
+            persistedAlarm = persisted,
+            upcomingQueue = upcoming
+        )
+        if (result.notifyPayloadJson != null) {
+            showNotificationFromPayload(context, result.notifyPayloadJson)
+        }
+        val next = result.nextAlarm
+        if (next != null) {
             try {
-                scheduleExactAlarm(context, triggerAt, payloadJson)
+                scheduleExactAlarm(context, next.triggerAtMillis, next.payloadJson, result.updatedUpcomingQueue)
             } catch (_: SecurityException) {
                 // Exact alarm permission revoked; will resync when app opens.
             }
-        } else if (now - triggerAt <= 12L * 60L * 60L * 1000L) {
-            clearPersistedAlarm(context)
-            showNotificationFromPayload(context, payloadJson)
         } else {
             clearPersistedAlarm(context)
+            clearUpcomingAlarms(context)
+        }
+    }
+
+    fun prepareAlarmTriggeredInBackground(context: Context, payloadJson: String): BackgroundTriggerResult {
+        return NativeAlarmScheduler.onAlarmTriggered(
+            nowMillis = System.currentTimeMillis(),
+            firedPayloadJson = payloadJson,
+            upcomingQueue = loadUpcomingAlarms(context)
+        )
+    }
+
+    fun scheduleFallbackReRemindIfNeeded(context: Context, triggerResult: BackgroundTriggerResult) {
+        val next = triggerResult.nextAlarm
+        if (next != null) {
+            try {
+                scheduleExactAlarm(
+                    context,
+                    next.triggerAtMillis,
+                    next.payloadJson,
+                    triggerResult.updatedUpcomingQueue
+                )
+            } catch (_: SecurityException) {
+                // Exact alarm permission revoked; ignore.
+            }
+        } else {
+            saveUpcomingAlarms(context, triggerResult.updatedUpcomingQueue)
         }
     }
 
     fun scheduleFallbackReRemindIfNeeded(context: Context, payloadJson: String) {
-        val parsed = parsePayloadMetadata(payloadJson)
-        val minutes = parsed.reRemindIntervalMinutes.coerceAtLeast(1)
-        val triggerAt = System.currentTimeMillis() + minutes * 60L * 1000L
-        try {
-            scheduleExactAlarm(context, triggerAt, payloadJson)
+        val result = NativeAlarmScheduler.onActionDismiss(
+            nowMillis = System.currentTimeMillis(),
+            actedPayloadJson = payloadJson,
+            currentScheduledAlarm = loadPersistedAlarm(context),
+            upcomingQueue = loadUpcomingAlarms(context)
+        )
+        applyBackgroundActionResult(context, result)
+    }
+
+    fun handleResolvedActionInBackground(context: Context, payloadJson: String?): Boolean {
+        val result = NativeAlarmScheduler.onActionConfirmOrSkip(
+            nowMillis = System.currentTimeMillis(),
+            actedPayloadJson = payloadJson,
+            currentScheduledAlarm = loadPersistedAlarm(context),
+            upcomingQueue = loadUpcomingAlarms(context)
+        )
+        return applyBackgroundActionResult(context, result)
+    }
+
+    fun handleDelayActionInBackground(context: Context, payloadJson: String?): Boolean {
+        val result = NativeAlarmScheduler.onActionDelay(
+            nowMillis = System.currentTimeMillis(),
+            actedPayloadJson = payloadJson,
+            currentScheduledAlarm = loadPersistedAlarm(context),
+            upcomingQueue = loadUpcomingAlarms(context)
+        )
+        return applyBackgroundActionResult(context, result)
+    }
+
+    private fun applyBackgroundActionResult(
+        context: Context,
+        result: BackgroundActionResult
+    ): Boolean {
+        val next = result.nextAlarm ?: return false
+        return try {
+            scheduleExactAlarm(
+                context,
+                next.triggerAtMillis,
+                next.payloadJson,
+                result.updatedUpcomingQueue
+            )
+            true
         } catch (_: SecurityException) {
             // Exact alarm permission revoked; ignore.
+            false
         }
+    }
+
+    fun loadPersistedAlarm(context: Context): ScheduledAlarmEntry? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val triggerAt = prefs.getLong(KEY_TRIGGER_AT_MILLIS, -1L)
+        val payloadJson = prefs.getString(KEY_PAYLOAD_JSON, null) ?: return null
+        if (triggerAt <= 0L) return null
+        return ScheduledAlarmEntry(triggerAt, payloadJson)
+    }
+
+    fun saveUpcomingAlarms(context: Context, entries: List<ScheduledAlarmEntry>) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString(KEY_UPCOMING_ALARMS_JSON, NativeAlarmScheduler.encodeUpcomingQueue(entries))
+            .apply()
+    }
+
+    fun loadUpcomingAlarms(context: Context): List<ScheduledAlarmEntry> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return NativeAlarmScheduler.decodeUpcomingQueue(prefs.getString(KEY_UPCOMING_ALARMS_JSON, null))
+    }
+
+    fun clearUpcomingAlarms(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().remove(KEY_UPCOMING_ALARMS_JSON).apply()
     }
 
     fun savePersistedAlarm(context: Context, triggerAtMillis: Long, payloadJson: String) {
@@ -382,7 +486,8 @@ object AlarmHelper {
         context: Context,
         action: String,
         notificationId: Int,
-        payloadJson: String?
+        payloadJson: String?,
+        actedAtMillis: Long = System.currentTimeMillis()
     ) {
         if (payloadJson == null) return
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -397,6 +502,7 @@ object AlarmHelper {
                 put("action", action)
                 put("notificationId", notificationId)
                 put("payloadJson", payloadJson)
+                put("actedAtMillis", actedAtMillis)
             }
         )
         prefs.edit().putString(KEY_PENDING_ACTIONS, array.toString()).apply()
@@ -415,7 +521,8 @@ object AlarmHelper {
                     mapOf(
                         "action" to obj.optString("action"),
                         "notificationId" to obj.optInt("notificationId", -1),
-                        "payloadJson" to obj.optString("payloadJson")
+                        "payloadJson" to obj.optString("payloadJson"),
+                        "actedAtMillis" to obj.optLong("actedAtMillis", -1L)
                     )
                 )
             }

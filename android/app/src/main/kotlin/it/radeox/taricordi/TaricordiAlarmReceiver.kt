@@ -52,8 +52,9 @@ class TaricordiAlarmReceiver : BroadcastReceiver() {
                         )
                         try {
                             wakeLock.acquire(5_000L)
-                            AlarmHelper.showNotificationFromPayload(context, payloadJson)
-                            AlarmHelper.scheduleFallbackReRemindIfNeeded(context, payloadJson)
+                            val triggerResult = AlarmHelper.prepareAlarmTriggeredInBackground(context, payloadJson)
+                            AlarmHelper.showNotificationFromPayload(context, triggerResult.displayPayloadJson)
+                            AlarmHelper.scheduleFallbackReRemindIfNeeded(context, triggerResult)
                         } finally {
                             if (wakeLock.isHeld) {
                                 wakeLock.release()
@@ -63,6 +64,7 @@ class TaricordiAlarmReceiver : BroadcastReceiver() {
                 }
             }
             ACTION_CONFIRM, ACTION_SKIP, ACTION_DELAY, ACTION_DISMISS -> {
+                val actedAtMillis = System.currentTimeMillis()
                 if (notificationId > 0) {
                     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                     nm.cancel(notificationId)
@@ -75,14 +77,30 @@ class TaricordiAlarmReceiver : BroadcastReceiver() {
                         mapOf(
                             "action" to action,
                             "notificationId" to notificationId,
-                            "payloadJson" to payloadJson
+                            "payloadJson" to payloadJson,
+                            "actedAtMillis" to actedAtMillis
                         )
                     )
                 } else {
-                    AlarmHelper.enqueuePendingAction(context, action, notificationId, payloadJson)
+                    AlarmHelper.enqueuePendingAction(
+                        context,
+                        action,
+                        notificationId,
+                        payloadJson,
+                        actedAtMillis
+                    )
                     when (action) {
                         ACTION_CONFIRM, ACTION_SKIP -> {
-                            AlarmHelper.cancelScheduledAlarm(context)
+                            val armedNext = AlarmHelper.handleResolvedActionInBackground(context, payloadJson)
+                            if (!armedNext) {
+                                AlarmHelper.cancelScheduledAlarm(context)
+                            }
+                        }
+                        ACTION_DELAY -> {
+                            val armedNext = AlarmHelper.handleDelayActionInBackground(context, payloadJson)
+                            if (!armedNext) {
+                                AlarmHelper.cancelScheduledAlarm(context)
+                            }
                         }
                         ACTION_DISMISS -> {
                             if (payloadJson != null) {

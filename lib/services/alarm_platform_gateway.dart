@@ -10,12 +10,16 @@ typedef AlarmTriggeredCallback = Future<void> Function(
 typedef NotificationActionCallback = Future<void> Function(
   String action,
   int? notificationId,
-  AlarmPayload payload,
-);
+  AlarmPayload payload, {
+  DateTime? actedAt,
+});
 typedef SystemResyncCallback = Future<void> Function();
 
 abstract class AlarmPlatformGateway {
-  Future<void> scheduleExactAlarm(AlarmPayload payload);
+  Future<void> scheduleExactAlarm(
+    AlarmPayload payload, {
+    List<AlarmPayload> upcomingAlarms = const [],
+  });
   Future<void> cancelScheduledAlarm();
   Future<void> showLockscreenAlarm(ActiveReminderEvent event);
   Future<void> showStandardNotification(ActiveReminderEvent event);
@@ -32,6 +36,7 @@ abstract class AlarmPlatformGateway {
 
 class FakeAlarmPlatformGateway implements AlarmPlatformGateway {
   final List<AlarmPayload> scheduledAlarms = [];
+  final List<List<AlarmPayload>> scheduledUpcomingAlarms = [];
   int cancelScheduledAlarmCount = 0;
   final List<ActiveReminderEvent> shownLockscreenAlarms = [];
   final List<ActiveReminderEvent> shownStandardNotifications = [];
@@ -79,9 +84,10 @@ class FakeAlarmPlatformGateway implements AlarmPlatformGateway {
   Future<void> simulateNotificationAction(
     String action,
     int? notificationId,
-    AlarmPayload payload,
-  ) async {
-    await _onNotificationAction?.call(action, notificationId, payload);
+    AlarmPayload payload, {
+    DateTime? actedAt,
+  }) async {
+    await _onNotificationAction?.call(action, notificationId, payload, actedAt: actedAt);
   }
 
   Future<void> simulateSystemResync() async {
@@ -89,11 +95,15 @@ class FakeAlarmPlatformGateway implements AlarmPlatformGateway {
   }
 
   @override
-  Future<void> scheduleExactAlarm(AlarmPayload payload) async {
+  Future<void> scheduleExactAlarm(
+    AlarmPayload payload, {
+    List<AlarmPayload> upcomingAlarms = const [],
+  }) async {
     if (throwExactAlarmPermissionOnSchedule) {
       throw const ExactAlarmPermissionException();
     }
     scheduledAlarms.add(payload);
+    scheduledUpcomingAlarms.add(List<AlarmPayload>.unmodifiable(upcomingAlarms));
   }
 
   @override
@@ -136,11 +146,22 @@ class AndroidAlarmPlatformGateway implements AlarmPlatformGateway {
   final MethodChannel _channel;
 
   @override
-  Future<void> scheduleExactAlarm(AlarmPayload payload) async {
+  Future<void> scheduleExactAlarm(
+    AlarmPayload payload, {
+    List<AlarmPayload> upcomingAlarms = const [],
+  }) async {
     try {
       await _channel.invokeMethod<void>('scheduleExactAlarm', {
         'triggerAtMillis': payload.dueAt.toUtc().millisecondsSinceEpoch,
         'payloadJson': jsonEncode(payload.toJson()),
+        'upcomingAlarms': upcomingAlarms
+            .map(
+              (u) => {
+                'triggerAtMillis': u.dueAt.toUtc().millisecondsSinceEpoch,
+                'payloadJson': jsonEncode(u.toJson()),
+              },
+            )
+            .toList(growable: false),
       });
     } on PlatformException catch (e) {
       if (e.code == 'EXACT_ALARM_PERMISSION_DENIED') {
@@ -213,11 +234,15 @@ class AndroidAlarmPlatformGateway implements AlarmPlatformGateway {
             final action = args['action'];
             final rawNotifId = args['notificationId'];
             final payloadJson = args['payloadJson'];
+            final rawActedAt = args['actedAtMillis'];
             if (action is String && payloadJson is String) {
               final payload = _tryParsePayload(payloadJson);
               if (payload != null) {
                 final notifId = rawNotifId is int && rawNotifId > 0 ? rawNotifId : null;
-                await onNotificationAction(action, notifId, payload);
+                final actedAt = rawActedAt is int && rawActedAt > 0
+                    ? DateTime.fromMillisecondsSinceEpoch(rawActedAt, isUtc: true).toLocal()
+                    : null;
+                await onNotificationAction(action, notifId, payload, actedAt: actedAt);
               }
             }
           }
@@ -239,11 +264,15 @@ class AndroidAlarmPlatformGateway implements AlarmPlatformGateway {
           final action = entry['action'];
           final rawNotifId = entry['notificationId'];
           final payloadJson = entry['payloadJson'];
+          final rawActedAt = entry['actedAtMillis'];
           if (action is String && payloadJson is String) {
             final payload = _tryParsePayload(payloadJson);
             if (payload != null) {
               final notifId = rawNotifId is int && rawNotifId > 0 ? rawNotifId : null;
-              await onNotificationAction(action, notifId, payload);
+              final actedAt = rawActedAt is int && rawActedAt > 0
+                  ? DateTime.fromMillisecondsSinceEpoch(rawActedAt, isUtc: true).toLocal()
+                  : null;
+              await onNotificationAction(action, notifId, payload, actedAt: actedAt);
             }
           }
         }
