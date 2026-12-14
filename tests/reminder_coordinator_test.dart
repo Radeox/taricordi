@@ -411,7 +411,7 @@ void main() {
       await coordinator.resyncNextAlarm(now: DateTime(2026, 6, 1, 18, 0));
       final scheduled = gateway.scheduledAlarms.last;
       expect(scheduled.title, equals('Taricordi'));
-      expect(scheduled.body, equals('Aspirin (1)'));
+      expect(scheduled.body, equals('Aspirin (1 pill(s))'));
       expect(scheduled.reminderMode, equals('lockscreenPopup'));
       expect(scheduled.reRemindIntervalMinutes, equals(15));
 

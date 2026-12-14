@@ -181,11 +181,11 @@ void main() {
       final upcomingBefore1900 = gateway.scheduledUpcomingAlarms.last;
       expect(armed1900.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 19, 0)));
       expect(armed1900.defaultDelayMinutes, equals(30));
-      expect(armed1900.doses.single.label, equals('EveningEarly (1)'));
+      expect(armed1900.doses.single.label, equals('EveningEarly (1 pill(s))'));
       expect(upcomingBefore1900, isNotEmpty);
       expect(upcomingBefore1900.first.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 19, 30)));
       expect(upcomingBefore1900.first.doses.single.medicineId, equals(med1930));
-      expect(upcomingBefore1900.first.doses.single.label, equals('EveningMain (2)'));
+      expect(upcomingBefore1900.first.doses.single.label, equals('EveningMain (2 pill(s))'));
 
       // Skip 19:00 at 19:01 -> arms 19:30 immediately
       await coordinator.handleActionSkip(

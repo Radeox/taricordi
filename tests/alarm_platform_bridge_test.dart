@@ -263,7 +263,7 @@ void main() {
         expect(gateway.scheduledAlarms, isNotEmpty);
         final armed = gateway.scheduledAlarms.last;
         expect(armed.dueAt.toLocal(), equals(DateTime(2026, 6, 1, 19, 30)));
-        expect(armed.body, equals('Magnesium (1)'));
+        expect(armed.body, equals('Magnesium (1 pill(s))'));
 
         // Simulate native receiver firing while locked (alreadyNotified: true)
         await gateway.simulateAlarmTriggered(armed, alreadyNotified: true);
