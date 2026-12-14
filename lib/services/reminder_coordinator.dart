@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:taricordi/data/repositories/medicine_repository.dart';
 import 'package:taricordi/data/repositories/settings_repository.dart';
 import 'package:taricordi/domain/alarm_models.dart';
+import 'package:taricordi/domain/dose_formatting.dart';
 import 'package:taricordi/domain/enums.dart';
 import 'package:taricordi/domain/schedule_models.dart';
 import 'package:taricordi/services/alarm_platform_gateway.dart';
@@ -92,10 +93,10 @@ class ReminderCoordinator {
       remainingUpcomingGroups = upcomingGroups.skip(1).toList(growable: false);
     }
 
+    final l10n = resolveNotificationLocalizations(settings.localePreference);
+
     AlarmPayload buildPayload(DateTime dueAt, List<ScheduledDose> doses) {
-      final summary = doses
-          .map((d) => '${d.medicine.name} (${_formatQuantity(d.expectedQuantity)})')
-          .join(', ');
+      final summary = formatDosesNotificationBody(doses, l10n);
       return AlarmPayload.forGroup(
         dueAt: dueAt,
         doses: doses
@@ -103,7 +104,7 @@ class ReminderCoordinator {
               (d) => DoseRef(
                 medicineId: d.medicine.id,
                 scheduledAt: d.scheduledAt,
-                label: '${d.medicine.name} (${_formatQuantity(d.expectedQuantity)})',
+                label: formatDoseNotificationLabel(d, l10n),
               ),
             )
             .toList(growable: false),
@@ -186,13 +187,18 @@ class ReminderCoordinator {
     }
 
     if (activeItems.isNotEmpty) {
+      final settings = await _settingsRepo.getSettings();
+      final l10n = resolveNotificationLocalizations(settings.localePreference);
       final event = ActiveReminderEvent(
         notificationId: payload.notificationId,
         dueAt: payload.dueAt,
         items: List<ActiveReminderItem>.unmodifiable(activeItems),
+        notificationBody: formatDosesNotificationBody(
+          activeItems.map((i) => i.dose),
+          l10n,
+        ),
       );
 
-      final settings = await _settingsRepo.getSettings();
       if (settings.reminderMode == ReminderMode.lockscreenPopup) {
         if (!alreadyNotified) {
           await _gateway.showLockscreenAlarm(event);
@@ -253,10 +259,6 @@ class ReminderCoordinator {
         return n != 0 ? n : a.medicine.id.compareTo(b.medicine.id);
       });
     return List<ScheduledDose>.unmodifiable(list);
-  }
-
-  String _formatQuantity(double value) {
-    return value == value.roundToDouble() ? value.toInt().toString() : value.toString();
   }
 
   Future<void> handleActionConfirm(

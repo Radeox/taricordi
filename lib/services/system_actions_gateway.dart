@@ -9,6 +9,8 @@ abstract class SystemActionsGateway {
   Future<String?> pickJsonFileContent();
 
   Future<bool> openExternalUrl(String url);
+
+  Future<String?> getAppVersion();
 }
 
 class FakeSystemActionsGateway implements SystemActionsGateway {
@@ -17,6 +19,7 @@ class FakeSystemActionsGateway implements SystemActionsGateway {
   bool exportResult = true;
   bool openUrlResult = true;
   String? nextPickedJsonContent;
+  String? appVersion = '1.1.2';
 
   @override
   Future<bool> exportJsonFile({
@@ -38,6 +41,11 @@ class FakeSystemActionsGateway implements SystemActionsGateway {
   Future<bool> openExternalUrl(String url) async {
     openedUrls.add(url);
     return openUrlResult;
+  }
+
+  @override
+  Future<String?> getAppVersion() async {
+    return appVersion;
   }
 }
 
@@ -72,5 +80,16 @@ class AndroidSystemActionsGateway implements SystemActionsGateway {
       'url': url,
     });
     return result == true;
+  }
+
+  @override
+  Future<String?> getAppVersion() async {
+    try {
+      return await _channel.invokeMethod<String>('getAppVersion');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
   }
 }

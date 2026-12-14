@@ -34,6 +34,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final settingsAsync = ref.watch(appSettingsStreamProvider);
     final healthAsync = ref.watch(reminderHealthProvider);
+    final rawVersion = ref.watch(appVersionProvider).valueOrNull?.trim();
+    final formattedVersion = (rawVersion != null && rawVersion.isNotEmpty)
+        ? (rawVersion.startsWith('v') || rawVersion.startsWith('V')
+            ? rawVersion
+            : 'v$rawVersion')
+        : null;
     final settings = settingsAsync.valueOrNull ?? const AppSettings();
 
     if (!_initializedControllers && settingsAsync.hasValue) {
@@ -294,8 +300,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 TextButton(
                   key: const Key('settings_privacy_policy_link'),
@@ -323,6 +330,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   child: Text(l10n.sourceCode),
                 ),
+                if (formattedVersion != null) ...[
+                  Text(
+                    '·',
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Text(
+                      formattedVersion,
+                      key: const Key('settings_app_version'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ],

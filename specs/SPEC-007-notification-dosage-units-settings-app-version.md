@@ -1,7 +1,7 @@
 ---
 id: SPEC-007
 title: "Notification Dosage Units & Settings App Version"
-status: approved
+status: completed
 depends_on:
   - SPEC-006
 supersedes: null
@@ -10,9 +10,12 @@ refs:
   - specs/SPEC-005-json-backup-importexport-external-links-lockscreen-snooze-polish.md
   - specs/SPEC-006-single-active-alarm-popup-overduedelayed-alarm-merging.md
 created_at: 2026-12-14
-completed_at: null
-test_files: []
+completed_at: 2026-12-14
+test_files:
+  - tests/notification_dosage_units_test.dart
+  - tests/settings_app_version_test.dart
 ---
+
 
 
 # SPEC-007: Notification Dosage Units & Settings App Version

@@ -67,6 +67,10 @@ final systemActionsGatewayProvider = Provider<SystemActionsGateway>((ref) {
   return AndroidSystemActionsGateway();
 });
 
+final appVersionProvider = FutureProvider<String?>((ref) {
+  return ref.watch(systemActionsGatewayProvider).getAppVersion();
+});
+
 final reminderCoordinatorProvider = Provider<ReminderCoordinator>((ref) {
   final coordinator = ReminderCoordinator(
     gateway: ref.watch(alarmPlatformGatewayProvider),

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:taricordi/domain/alarm_models.dart';
+import 'package:taricordi/domain/dose_formatting.dart';
+import 'package:taricordi/domain/enums.dart';
 
 typedef AlarmTriggeredCallback = Future<void> Function(
   AlarmPayload payload, {
@@ -315,9 +317,14 @@ class AndroidAlarmPlatformGateway implements AlarmPlatformGateway {
   }
 
   Map<String, dynamic> _serializeEvent(ActiveReminderEvent event) {
-    final summary = event.items
-        .map((i) => '${i.dose.medicine.name} (${i.dose.expectedQuantity})')
-        .join(', ');
+    final fallbackL10n = resolveNotificationLocalizations(LocalePreference.system);
+    final summary =
+        (event.notificationBody != null && event.notificationBody!.trim().isNotEmpty)
+            ? event.notificationBody!
+            : formatDosesNotificationBody(
+                event.items.map((i) => i.dose),
+                fallbackL10n,
+              );
     final payload = AlarmPayload(
       notificationId: event.notificationId,
       dueAt: event.dueAt,
@@ -326,6 +333,7 @@ class AndroidAlarmPlatformGateway implements AlarmPlatformGateway {
             (i) => DoseRef(
               medicineId: i.dose.medicine.id,
               scheduledAt: i.dose.scheduledAt,
+              label: formatDoseNotificationLabel(i.dose, fallbackL10n),
             ),
           )
           .toList(growable: false),

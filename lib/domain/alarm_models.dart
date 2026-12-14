@@ -142,11 +142,13 @@ class ActiveReminderEvent {
     required this.notificationId,
     required this.dueAt,
     required this.items,
+    this.notificationBody,
   });
 
   final int notificationId;
   final DateTime dueAt;
   final List<ActiveReminderItem> items;
+  final String? notificationBody;
 }
 
 enum ReminderPermission {
