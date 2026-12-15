@@ -52,9 +52,13 @@ void main() {
       await tester.enterText(find.byKey(const Key('custom_unit_input')), 'fiala');
 
       // Select everyXDays and enter 3
-      await tester.tap(find.byKey(const Key('recurrence_everyXDays')));
+      final everyXDaysFinder = find.byKey(const Key('recurrence_everyXDays'));
+      await tester.ensureVisible(everyXDaysFinder);
+      await tester.tap(everyXDaysFinder);
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('interval_days_input')), '3');
+      final intervalFinder = find.byKey(const Key('interval_days_input'));
+      await tester.ensureVisible(intervalFinder);
+      await tester.enterText(intervalFinder, '3');
 
       // Add a second slot
       final addSlotFinder = find.byKey(const Key('add_slot_button'));
