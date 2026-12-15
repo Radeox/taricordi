@@ -332,4 +332,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get snoozeTitle => 'Snooze';
+
+  @override
+  String get medicineSection => 'Medicine';
+
+  @override
+  String get additionalDetailsSection => 'Additional details';
+
+  @override
+  String get recipientLabel => 'For whom (optional)';
+
+  @override
+  String get recipientHint => 'e.g. Mom, Dad, or enter a new name';
 }

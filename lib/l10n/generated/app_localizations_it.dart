@@ -333,4 +333,16 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get snoozeTitle => 'Posticipa';
+
+  @override
+  String get medicineSection => 'Farmaco';
+
+  @override
+  String get additionalDetailsSection => 'Dettagli aggiuntivi';
+
+  @override
+  String get recipientLabel => 'Per chi (opzionale)';
+
+  @override
+  String get recipientHint => 'es. Mamma, Papà, o inserisci un nuovo nome';
 }

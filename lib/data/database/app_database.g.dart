@@ -70,6 +70,17 @@ class $MedicinesTable extends Medicines
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _recipientMeta = const VerificationMeta(
+    'recipient',
+  );
+  @override
+  late final GeneratedColumn<String> recipient = GeneratedColumn<String>(
+    'recipient',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _recurrenceTypeMeta = const VerificationMeta(
     'recurrenceType',
   );
@@ -217,6 +228,7 @@ class $MedicinesTable extends Medicines
     unit,
     customUnitLabel,
     notes,
+    recipient,
     recurrenceType,
     intervalDays,
     weekdaysMask,
@@ -280,6 +292,12 @@ class $MedicinesTable extends Medicines
       context.handle(
         _notesMeta,
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('recipient')) {
+      context.handle(
+        _recipientMeta,
+        recipient.isAcceptableOrUnknown(data['recipient']!, _recipientMeta),
       );
     }
     if (data.containsKey('recurrence_type')) {
@@ -417,6 +435,10 @@ class $MedicinesTable extends Medicines
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      recipient: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recipient'],
+      ),
       recurrenceType:
           attachedDatabase.typeMapping.read(
             DriftSqlType.string,
@@ -487,6 +509,7 @@ class MedicineRow extends DataClass implements Insertable<MedicineRow> {
   final String unit;
   final String? customUnitLabel;
   final String? notes;
+  final String? recipient;
   final String recurrenceType;
   final int? intervalDays;
   final int? weekdaysMask;
@@ -506,6 +529,7 @@ class MedicineRow extends DataClass implements Insertable<MedicineRow> {
     required this.unit,
     this.customUnitLabel,
     this.notes,
+    this.recipient,
     required this.recurrenceType,
     this.intervalDays,
     this.weekdaysMask,
@@ -531,6 +555,9 @@ class MedicineRow extends DataClass implements Insertable<MedicineRow> {
     }
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || recipient != null) {
+      map['recipient'] = Variable<String>(recipient);
     }
     map['recurrence_type'] = Variable<String>(recurrenceType);
     if (!nullToAbsent || intervalDays != null) {
@@ -571,6 +598,10 @@ class MedicineRow extends DataClass implements Insertable<MedicineRow> {
               : Value(customUnitLabel),
       notes:
           notes == null && nullToAbsent ? const Value.absent() : Value(notes),
+      recipient:
+          recipient == null && nullToAbsent
+              ? const Value.absent()
+              : Value(recipient),
       recurrenceType: Value(recurrenceType),
       intervalDays:
           intervalDays == null && nullToAbsent
@@ -614,6 +645,7 @@ class MedicineRow extends DataClass implements Insertable<MedicineRow> {
       unit: serializer.fromJson<String>(json['unit']),
       customUnitLabel: serializer.fromJson<String?>(json['customUnitLabel']),
       notes: serializer.fromJson<String?>(json['notes']),
+      recipient: serializer.fromJson<String?>(json['recipient']),
       recurrenceType: serializer.fromJson<String>(json['recurrenceType']),
       intervalDays: serializer.fromJson<int?>(json['intervalDays']),
       weekdaysMask: serializer.fromJson<int?>(json['weekdaysMask']),
@@ -640,6 +672,7 @@ class MedicineRow extends DataClass implements Insertable<MedicineRow> {
       'unit': serializer.toJson<String>(unit),
       'customUnitLabel': serializer.toJson<String?>(customUnitLabel),
       'notes': serializer.toJson<String?>(notes),
+      'recipient': serializer.toJson<String?>(recipient),
       'recurrenceType': serializer.toJson<String>(recurrenceType),
       'intervalDays': serializer.toJson<int?>(intervalDays),
       'weekdaysMask': serializer.toJson<int?>(weekdaysMask),
@@ -662,6 +695,7 @@ class MedicineRow extends DataClass implements Insertable<MedicineRow> {
     String? unit,
     Value<String?> customUnitLabel = const Value.absent(),
     Value<String?> notes = const Value.absent(),
+    Value<String?> recipient = const Value.absent(),
     String? recurrenceType,
     Value<int?> intervalDays = const Value.absent(),
     Value<int?> weekdaysMask = const Value.absent(),
@@ -682,6 +716,7 @@ class MedicineRow extends DataClass implements Insertable<MedicineRow> {
     customUnitLabel:
         customUnitLabel.present ? customUnitLabel.value : this.customUnitLabel,
     notes: notes.present ? notes.value : this.notes,
+    recipient: recipient.present ? recipient.value : this.recipient,
     recurrenceType: recurrenceType ?? this.recurrenceType,
     intervalDays: intervalDays.present ? intervalDays.value : this.intervalDays,
     weekdaysMask: weekdaysMask.present ? weekdaysMask.value : this.weekdaysMask,
@@ -710,6 +745,7 @@ class MedicineRow extends DataClass implements Insertable<MedicineRow> {
               ? data.customUnitLabel.value
               : this.customUnitLabel,
       notes: data.notes.present ? data.notes.value : this.notes,
+      recipient: data.recipient.present ? data.recipient.value : this.recipient,
       recurrenceType:
           data.recurrenceType.present
               ? data.recurrenceType.value
@@ -751,6 +787,7 @@ class MedicineRow extends DataClass implements Insertable<MedicineRow> {
           ..write('unit: $unit, ')
           ..write('customUnitLabel: $customUnitLabel, ')
           ..write('notes: $notes, ')
+          ..write('recipient: $recipient, ')
           ..write('recurrenceType: $recurrenceType, ')
           ..write('intervalDays: $intervalDays, ')
           ..write('weekdaysMask: $weekdaysMask, ')
@@ -775,6 +812,7 @@ class MedicineRow extends DataClass implements Insertable<MedicineRow> {
     unit,
     customUnitLabel,
     notes,
+    recipient,
     recurrenceType,
     intervalDays,
     weekdaysMask,
@@ -798,6 +836,7 @@ class MedicineRow extends DataClass implements Insertable<MedicineRow> {
           other.unit == this.unit &&
           other.customUnitLabel == this.customUnitLabel &&
           other.notes == this.notes &&
+          other.recipient == this.recipient &&
           other.recurrenceType == this.recurrenceType &&
           other.intervalDays == this.intervalDays &&
           other.weekdaysMask == this.weekdaysMask &&
@@ -819,6 +858,7 @@ class MedicinesCompanion extends UpdateCompanion<MedicineRow> {
   final Value<String> unit;
   final Value<String?> customUnitLabel;
   final Value<String?> notes;
+  final Value<String?> recipient;
   final Value<String> recurrenceType;
   final Value<int?> intervalDays;
   final Value<int?> weekdaysMask;
@@ -838,6 +878,7 @@ class MedicinesCompanion extends UpdateCompanion<MedicineRow> {
     this.unit = const Value.absent(),
     this.customUnitLabel = const Value.absent(),
     this.notes = const Value.absent(),
+    this.recipient = const Value.absent(),
     this.recurrenceType = const Value.absent(),
     this.intervalDays = const Value.absent(),
     this.weekdaysMask = const Value.absent(),
@@ -858,6 +899,7 @@ class MedicinesCompanion extends UpdateCompanion<MedicineRow> {
     required String unit,
     this.customUnitLabel = const Value.absent(),
     this.notes = const Value.absent(),
+    this.recipient = const Value.absent(),
     required String recurrenceType,
     this.intervalDays = const Value.absent(),
     this.weekdaysMask = const Value.absent(),
@@ -883,6 +925,7 @@ class MedicinesCompanion extends UpdateCompanion<MedicineRow> {
     Expression<String>? unit,
     Expression<String>? customUnitLabel,
     Expression<String>? notes,
+    Expression<String>? recipient,
     Expression<String>? recurrenceType,
     Expression<int>? intervalDays,
     Expression<int>? weekdaysMask,
@@ -903,6 +946,7 @@ class MedicinesCompanion extends UpdateCompanion<MedicineRow> {
       if (unit != null) 'unit': unit,
       if (customUnitLabel != null) 'custom_unit_label': customUnitLabel,
       if (notes != null) 'notes': notes,
+      if (recipient != null) 'recipient': recipient,
       if (recurrenceType != null) 'recurrence_type': recurrenceType,
       if (intervalDays != null) 'interval_days': intervalDays,
       if (weekdaysMask != null) 'weekdays_mask': weekdaysMask,
@@ -925,6 +969,7 @@ class MedicinesCompanion extends UpdateCompanion<MedicineRow> {
     Value<String>? unit,
     Value<String?>? customUnitLabel,
     Value<String?>? notes,
+    Value<String?>? recipient,
     Value<String>? recurrenceType,
     Value<int?>? intervalDays,
     Value<int?>? weekdaysMask,
@@ -945,6 +990,7 @@ class MedicinesCompanion extends UpdateCompanion<MedicineRow> {
       unit: unit ?? this.unit,
       customUnitLabel: customUnitLabel ?? this.customUnitLabel,
       notes: notes ?? this.notes,
+      recipient: recipient ?? this.recipient,
       recurrenceType: recurrenceType ?? this.recurrenceType,
       intervalDays: intervalDays ?? this.intervalDays,
       weekdaysMask: weekdaysMask ?? this.weekdaysMask,
@@ -980,6 +1026,9 @@ class MedicinesCompanion extends UpdateCompanion<MedicineRow> {
     }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
+    }
+    if (recipient.present) {
+      map['recipient'] = Variable<String>(recipient.value);
     }
     if (recurrenceType.present) {
       map['recurrence_type'] = Variable<String>(recurrenceType.value);
@@ -1029,6 +1078,7 @@ class MedicinesCompanion extends UpdateCompanion<MedicineRow> {
           ..write('unit: $unit, ')
           ..write('customUnitLabel: $customUnitLabel, ')
           ..write('notes: $notes, ')
+          ..write('recipient: $recipient, ')
           ..write('recurrenceType: $recurrenceType, ')
           ..write('intervalDays: $intervalDays, ')
           ..write('weekdaysMask: $weekdaysMask, ')
@@ -2480,6 +2530,7 @@ typedef $$MedicinesTableCreateCompanionBuilder =
       required String unit,
       Value<String?> customUnitLabel,
       Value<String?> notes,
+      Value<String?> recipient,
       required String recurrenceType,
       Value<int?> intervalDays,
       Value<int?> weekdaysMask,
@@ -2501,6 +2552,7 @@ typedef $$MedicinesTableUpdateCompanionBuilder =
       Value<String> unit,
       Value<String?> customUnitLabel,
       Value<String?> notes,
+      Value<String?> recipient,
       Value<String> recurrenceType,
       Value<int?> intervalDays,
       Value<int?> weekdaysMask,
@@ -2598,6 +2650,11 @@ class $$MedicinesTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recipient => $composableBuilder(
+    column: $table.recipient,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2751,6 +2808,11 @@ class $$MedicinesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get recipient => $composableBuilder(
+    column: $table.recipient,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get recurrenceType => $composableBuilder(
     column: $table.recurrenceType,
     builder: (column) => ColumnOrderings(column),
@@ -2840,6 +2902,9 @@ class $$MedicinesTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get recipient =>
+      $composableBuilder(column: $table.recipient, builder: (column) => column);
 
   GeneratedColumn<String> get recurrenceType => $composableBuilder(
     column: $table.recurrenceType,
@@ -2980,6 +3045,7 @@ class $$MedicinesTableTableManager
                 Value<String> unit = const Value.absent(),
                 Value<String?> customUnitLabel = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> recipient = const Value.absent(),
                 Value<String> recurrenceType = const Value.absent(),
                 Value<int?> intervalDays = const Value.absent(),
                 Value<int?> weekdaysMask = const Value.absent(),
@@ -2999,6 +3065,7 @@ class $$MedicinesTableTableManager
                 unit: unit,
                 customUnitLabel: customUnitLabel,
                 notes: notes,
+                recipient: recipient,
                 recurrenceType: recurrenceType,
                 intervalDays: intervalDays,
                 weekdaysMask: weekdaysMask,
@@ -3020,6 +3087,7 @@ class $$MedicinesTableTableManager
                 required String unit,
                 Value<String?> customUnitLabel = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> recipient = const Value.absent(),
                 required String recurrenceType,
                 Value<int?> intervalDays = const Value.absent(),
                 Value<int?> weekdaysMask = const Value.absent(),
@@ -3039,6 +3107,7 @@ class $$MedicinesTableTableManager
                 unit: unit,
                 customUnitLabel: customUnitLabel,
                 notes: notes,
+                recipient: recipient,
                 recurrenceType: recurrenceType,
                 intervalDays: intervalDays,
                 weekdaysMask: weekdaysMask,

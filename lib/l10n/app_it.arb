@@ -160,5 +160,9 @@
   },
   "privacyPolicy": "Privacy Policy",
   "sourceCode": "Codice Sorgente",
-  "snoozeTitle": "Posticipa"
+  "snoozeTitle": "Posticipa",
+  "medicineSection": "Farmaco",
+  "additionalDetailsSection": "Dettagli aggiuntivi",
+  "recipientLabel": "Per chi (opzionale)",
+  "recipientHint": "es. Mamma, Papà, o inserisci un nuovo nome"
 }

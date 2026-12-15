@@ -56,7 +56,12 @@ String formatDoseNotificationLabel(ScheduledDose dose, AppLocalizations l10n) {
     dose.medicine.unit,
     dose.medicine.customUnitLabel,
   );
-  return '${dose.medicine.name} ($qty $unitLabel)';
+  final base = '${dose.medicine.name} ($qty $unitLabel)';
+  final trimmedRecipient = dose.medicine.recipient?.trim();
+  if (trimmedRecipient != null && trimmedRecipient.isNotEmpty) {
+    return '$base — $trimmedRecipient';
+  }
+  return base;
 }
 
 String formatDosesNotificationBody(

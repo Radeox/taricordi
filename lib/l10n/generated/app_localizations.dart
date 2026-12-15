@@ -712,6 +712,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Snooze'**
   String get snoozeTitle;
+
+  /// No description provided for @medicineSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine'**
+  String get medicineSection;
+
+  /// No description provided for @additionalDetailsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional details'**
+  String get additionalDetailsSection;
+
+  /// No description provided for @recipientLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'For whom (optional)'**
+  String get recipientLabel;
+
+  /// No description provided for @recipientHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Mom, Dad, or enter a new name'**
+  String get recipientHint;
 }
 
 class _AppLocalizationsDelegate

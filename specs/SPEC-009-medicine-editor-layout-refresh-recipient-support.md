@@ -1,7 +1,7 @@
 ---
 id: SPEC-009
 title: "Medicine Editor Layout Refresh & Recipient Support"
-status: approved
+status: completed
 depends_on:
   - SPEC-008
 supersedes: null
@@ -11,9 +11,14 @@ refs:
   - specs/SPEC-005-json-backup-importexport-external-links-lockscreen-snooze-polish.md
   - specs/SPEC-007-notification-dosage-units-settings-app-version.md
 created_at: 2026-12-16
-completed_at: null
-test_files: []
+completed_at: 2026-12-16
+test_files:
+  - tests/medicine_editor_layout_and_recipient_test.dart
+  - tests/recipient_model_and_migration_test.dart
+  - tests/recipient_notifications_and_backup_test.dart
+  - tests/recipient_ui_chips_test.dart
 ---
+
 
 
 # SPEC-009: Medicine Editor Layout Refresh & Recipient Support

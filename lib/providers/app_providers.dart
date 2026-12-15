@@ -107,6 +107,11 @@ final medicinesStreamProvider = StreamProvider<List<MedicineWithSlots>>((ref) {
   return ref.watch(medicineRepositoryProvider).watchAllMedicines();
 });
 
+final distinctRecipientsProvider = Provider<List<String>>((ref) {
+  final meds = ref.watch(medicinesStreamProvider).valueOrNull ?? const <MedicineWithSlots>[];
+  return extractDistinctRecipients(meds);
+});
+
 final lowStockMedicinesProvider = Provider<List<(MedicineWithSlots, StockStatus)>>((ref) {
   final meds = ref.watch(medicinesStreamProvider).valueOrNull ?? const <MedicineWithSlots>[];
   final stockService = ref.watch(stockServiceProvider);

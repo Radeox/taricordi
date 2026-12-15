@@ -294,6 +294,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 dose.medicine.name,
                 style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
+              if (dose.medicine.recipient != null &&
+                  dose.medicine.recipient!.trim().isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: RecipientChip(
+                    key: const Key('sheet_recipient_chip'),
+                    recipient: dose.medicine.recipient,
+                  ),
+                ),
+              ],
               const SizedBox(height: 6),
               Text(
                 '${formatQuantity(dose.expectedQuantity)} ${localizedUnitLabel(l10n, dose.medicine.unit, dose.medicine.customUnitLabel)}',
@@ -578,6 +589,14 @@ class _DoseCard extends StatelessWidget {
                       '${formatQuantity(dose.expectedQuantity)} $unitText',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
+                    if (dose.medicine.recipient != null &&
+                        dose.medicine.recipient!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      RecipientChip(
+                        key: Key('dose_recipient_chip_${dose.medicine.id}'),
+                        recipient: dose.medicine.recipient,
+                      ),
+                    ],
                     if (dose.isOverdue)
                       Text(
                         l10n.overdue,
@@ -639,6 +658,14 @@ class _ResolvedDoseCard extends StatelessWidget {
                   '${formatTimeHm(dose.scheduledAt.hour, dose.scheduledAt.minute)} • ${isTaken ? l10n.taken : l10n.skipped}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                if (dose.medicine.recipient != null &&
+                    dose.medicine.recipient!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  RecipientChip(
+                    key: Key('resolved_recipient_chip_${dose.medicine.id}'),
+                    recipient: dose.medicine.recipient,
+                  ),
+                ],
                 _DoseNoteRow(note: dose.log?.note),
               ],
             ),

@@ -160,5 +160,9 @@
   },
   "privacyPolicy": "Privacy Policy",
   "sourceCode": "Source Code",
-  "snoozeTitle": "Snooze"
+  "snoozeTitle": "Snooze",
+  "medicineSection": "Medicine",
+  "additionalDetailsSection": "Additional details",
+  "recipientLabel": "For whom (optional)",
+  "recipientHint": "e.g. Mom, Dad, or enter a new name"
 }

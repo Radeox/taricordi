@@ -92,6 +92,13 @@ class MedicineDetailScreen extends ConsumerWidget {
                             fontWeight: FontWeight.w700,
                           ),
                     ),
+                    if (med.recipient != null && med.recipient!.trim().isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      RecipientChip(
+                        key: const Key('detail_recipient_chip'),
+                        recipient: med.recipient,
+                      ),
+                    ],
                     if (med.notes != null && med.notes!.trim().isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(med.notes!),

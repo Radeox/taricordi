@@ -135,3 +135,83 @@ class GlassIconBadge extends StatelessWidget {
     );
   }
 }
+
+/// Consistent section header placed outside glass cards (icon + title).
+class GlassSectionHeader extends StatelessWidget {
+  const GlassSectionHeader({
+    super.key,
+    required this.icon,
+    required this.title,
+  });
+
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = LiquidGlassTheme.readableAccent(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Row(
+        children: [
+          Icon(icon, size: 19, color: accent),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact pill chip displaying an optional medicine recipient.
+class RecipientChip extends StatelessWidget {
+  const RecipientChip({
+    super.key,
+    required this.recipient,
+  });
+
+  final String? recipient;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = recipient?.trim();
+    if (trimmed == null || trimmed.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = LiquidGlassTheme.readableAccent(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: LiquidGlassTheme.accent.withValues(alpha: isDark ? 0.16 : 0.14),
+        borderRadius: GlassTokens.pillBorderRadius,
+        border: Border.all(
+          color: accent.withValues(alpha: isDark ? 0.36 : 0.30),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.person_outline_rounded, size: 13, color: accent),
+            const SizedBox(width: 4),
+            Text(
+              trimmed,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: accent,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

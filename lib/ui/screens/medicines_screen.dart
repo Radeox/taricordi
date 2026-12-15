@@ -256,28 +256,41 @@ class _MedicineListCard extends StatelessWidget {
                     ),
                 ],
               ),
-              if (stock.isTracked) ...[
+              if ((med.recipient != null && med.recipient!.trim().isNotEmpty) || stock.isTracked) ...[
                 const SizedBox(height: 10),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: stock.isLowStock
-                        ? theme.colorScheme.error.withValues(alpha: 0.14)
-                        : theme.colorScheme.onSurface.withValues(alpha: 0.06),
-                    borderRadius: GlassTokens.pillBorderRadius,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    child: Text(
-                      l10n.remainingStock(
-                        '${formatQuantity(stock.currentQuantity ?? 0)} $unitText',
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (med.recipient != null && med.recipient!.trim().isNotEmpty)
+                      RecipientChip(
+                        key: Key('medicine_recipient_chip_${med.id}'),
+                        recipient: med.recipient,
                       ),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: stock.isLowStock ? theme.colorScheme.error : null,
+                    if (stock.isTracked)
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: stock.isLowStock
+                              ? theme.colorScheme.error.withValues(alpha: 0.14)
+                              : theme.colorScheme.onSurface.withValues(alpha: 0.06),
+                          borderRadius: GlassTokens.pillBorderRadius,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          child: Text(
+                            l10n.remainingStock(
+                              '${formatQuantity(stock.currentQuantity ?? 0)} $unitText',
+                            ),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: stock.isLowStock ? theme.colorScheme.error : null,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
+                  ],
                 ),
               ],
             ],

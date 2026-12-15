@@ -62,7 +62,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
             ),
             const SizedBox(height: 20),
-            _SectionHeader(
+            GlassSectionHeader(
               icon: Icons.palette_outlined,
               title: l10n.appearanceSection,
             ),
@@ -97,7 +97,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            _SectionHeader(
+            GlassSectionHeader(
               icon: Icons.language_rounded,
               title: l10n.languageSection,
             ),
@@ -133,7 +133,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            _SectionHeader(
+            GlassSectionHeader(
               icon: Icons.notifications_active_outlined,
               title: l10n.reminderModeSection,
             ),
@@ -163,7 +163,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            _SectionHeader(
+            GlassSectionHeader(
               icon: Icons.timer_outlined,
               title: l10n.timingSection,
             ),
@@ -235,7 +235,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: 20),
-                    _SectionHeader(
+                    GlassSectionHeader(
                       icon: Icons.verified_user_outlined,
                       title: l10n.permissionsSection,
                     ),
@@ -271,7 +271,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               },
             ),
             const SizedBox(height: 20),
-            _SectionHeader(
+            GlassSectionHeader(
               icon: Icons.swap_vert_rounded,
               title: l10n.backupSection,
             ),
@@ -478,37 +478,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.icon,
-    required this.title,
-  });
-
-  final IconData icon;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = LiquidGlassTheme.readableAccent(context);
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Row(
-        children: [
-          Icon(icon, size: 19, color: accent),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2,
-                ),
-          ),
-        ],
       ),
     );
   }

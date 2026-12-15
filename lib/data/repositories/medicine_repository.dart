@@ -6,6 +6,28 @@ import 'package:taricordi/domain/enums.dart';
 import 'package:taricordi/domain/models.dart';
 import 'package:taricordi/domain/validators.dart';
 
+List<String> extractDistinctRecipients(Iterable<MedicineWithSlots> medicines) {
+  final values = <String>[];
+  for (final item in medicines) {
+    final trimmed = item.medicine.recipient?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) {
+      values.add(trimmed);
+    }
+  }
+  values.sort((a, b) {
+    final lowerCmp = a.toLowerCase().compareTo(b.toLowerCase());
+    return lowerCmp != 0 ? lowerCmp : a.compareTo(b);
+  });
+  final seen = <String>{};
+  final result = <String>[];
+  for (final value in values) {
+    if (seen.add(value.toLowerCase())) {
+      result.add(value);
+    }
+  }
+  return List<String>.unmodifiable(result);
+}
+
 class MedicineRepository {
   MedicineRepository(this._db);
 
@@ -74,6 +96,11 @@ class MedicineRepository {
           ]))
         .get();
     return _combineAndSort(rows, slotRows);
+  }
+
+  Future<List<String>> getDistinctRecipients() async {
+    final all = await getAllMedicines();
+    return extractDistinctRecipients(all);
   }
 
   Stream<List<MedicineWithSlots>> watchAllMedicines() {
@@ -216,6 +243,9 @@ class MedicineRepository {
     final isEveryX = draft.recurrenceType == RecurrenceType.everyXDays;
     final isWeekdays = draft.recurrenceType == RecurrenceType.specificWeekdays;
     final isMonthly = draft.recurrenceType == RecurrenceType.monthly;
+    final trimmedRecipient = draft.recipient?.trim();
+    final normalizedRecipient =
+        (trimmedRecipient == null || trimmedRecipient.isEmpty) ? null : trimmedRecipient;
 
     return MedicinesCompanion(
       name: Value(draft.name.trim()),
@@ -225,6 +255,7 @@ class MedicineRepository {
         draft.unit == MeasurementUnit.custom ? draft.customUnitLabel!.trim() : null,
       ),
       notes: Value(draft.notes),
+      recipient: Value(normalizedRecipient),
       recurrenceType: Value(draft.recurrenceType.name),
       intervalDays: Value(isEveryX ? draft.intervalDays : null),
       weekdaysMask: Value(isWeekdays ? encodeWeekdaysMask(draft.weekdays!) : null),
@@ -248,6 +279,7 @@ class MedicineRepository {
       unit: MeasurementUnit.fromName(row.unit),
       customUnitLabel: row.customUnitLabel,
       notes: row.notes,
+      recipient: row.recipient,
       recurrenceType: RecurrenceType.fromName(row.recurrenceType),
       intervalDays: row.intervalDays,
       weekdays: decodeWeekdaysMask(row.weekdaysMask),

@@ -18,6 +18,7 @@ class Medicines extends Table {
   TextColumn get unit => text()();
   TextColumn get customUnitLabel => text().nullable().named('custom_unit_label')();
   TextColumn get notes => text().nullable()();
+  TextColumn get recipient => text().nullable()();
   TextColumn get recurrenceType => text().named('recurrence_type')();
   IntColumn get intervalDays => integer().nullable().named('interval_days')();
   IntColumn get weekdaysMask => integer().nullable().named('weekdays_mask')();
@@ -116,13 +117,16 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onUpgrade: (migrator, from, to) async {
           if (from < 2) {
             await migrator.addColumn(appSettingsTable, appSettingsTable.reRemindIntervalMinutes);
+          }
+          if (from < 3) {
+            await migrator.addColumn(medicines, medicines.recipient);
           }
         },
         beforeOpen: (details) async {

@@ -26,6 +26,14 @@ class DomainValidators {
       );
     }
 
+    if (draft.recipient != null && draft.recipient!.trim().length > 50) {
+      throw const DomainValidationException(
+        code: 'invalid_recipient',
+        field: 'recipient',
+        message: 'Recipient must be at most 50 characters.',
+      );
+    }
+
     if (draft.unit == MeasurementUnit.custom) {
       final label = draft.customUnitLabel?.trim() ?? '';
       if (label.isEmpty || label.length > 30) {

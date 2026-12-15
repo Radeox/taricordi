@@ -131,6 +131,16 @@ class _LockscreenReminderScreenState extends ConsumerState<LockscreenReminderScr
                                         Text(
                                           '${formatQuantity(item.dose.expectedQuantity)} ${localizedUnitLabel(l10n, item.dose.medicine.unit, item.dose.medicine.customUnitLabel)}',
                                         ),
+                                        if (item.dose.medicine.recipient != null &&
+                                            item.dose.medicine.recipient!.trim().isNotEmpty) ...[
+                                          const SizedBox(height: 4),
+                                          RecipientChip(
+                                            key: Key(
+                                              'lockscreen_recipient_chip_${item.dose.medicine.id}',
+                                            ),
+                                            recipient: item.dose.medicine.recipient,
+                                          ),
+                                        ],
                                       ],
                                     ),
                                   ),

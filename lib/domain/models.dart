@@ -27,6 +27,7 @@ class Medicine {
     required this.unit,
     this.customUnitLabel,
     this.notes,
+    this.recipient,
     required this.recurrenceType,
     this.intervalDays,
     this.weekdays = const <int>{},
@@ -47,6 +48,7 @@ class Medicine {
   final MeasurementUnit unit;
   final String? customUnitLabel;
   final String? notes;
+  final String? recipient;
   final RecurrenceType recurrenceType;
   final int? intervalDays;
   final Set<int> weekdays;
@@ -94,6 +96,7 @@ class MedicineDraft {
     required this.unit,
     this.customUnitLabel,
     this.notes,
+    this.recipient,
     required this.recurrenceType,
     this.intervalDays,
     this.weekdays,
@@ -111,6 +114,7 @@ class MedicineDraft {
   final MeasurementUnit unit;
   final String? customUnitLabel;
   final String? notes;
+  final String? recipient;
   final RecurrenceType recurrenceType;
   final int? intervalDays;
   final Set<int>? weekdays;

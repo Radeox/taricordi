@@ -117,6 +117,7 @@ class MedicineBackupService {
       for (final item in existing)
         _signature(
           item.medicine.name,
+          item.medicine.recipient,
           item.slots
               .map((s) => DoseSlotDraft(hour: s.hour, minute: s.minute, quantity: s.quantity))
               .toList(growable: false),
@@ -128,7 +129,7 @@ class MedicineBackupService {
 
     await _db.transaction(() async {
       for (final (draft, slots) in parsedItems) {
-        final sig = _signature(draft.name, slots);
+        final sig = _signature(draft.name, draft.recipient, slots);
         if (seenSignatures.contains(sig)) {
           skippedDuplicates++;
           continue;
@@ -158,6 +159,7 @@ class MedicineBackupService {
       'unit': m.unit.name,
       'customUnitLabel': m.customUnitLabel,
       'notes': m.notes,
+      'recipient': m.recipient,
       'recurrenceType': m.recurrenceType.name,
       'intervalDays': m.intervalDays,
       'weekdays': sortedWeekdays,
@@ -232,6 +234,7 @@ class MedicineBackupService {
     final weekdays = _parseWeekdays(map['weekdays'], index);
     final startAt = _parseDateTime(map['startAt'], 'medicines[$index].startAt') ?? defaultStart;
     final endAt = _parseDateTime(map['endAt'], 'medicines[$index].endAt');
+    final recipient = _parseRecipient(map['recipient'], index);
 
     final draft = MedicineDraft(
       name: rawName,
@@ -239,6 +242,7 @@ class MedicineBackupService {
       unit: unit,
       customUnitLabel: map['customUnitLabel'] is String ? map['customUnitLabel'] as String : null,
       notes: map['notes'] is String ? map['notes'] as String : null,
+      recipient: recipient,
       recurrenceType: recurrenceType,
       intervalDays: map['intervalDays'] is int ? map['intervalDays'] as int : null,
       weekdays: weekdays,
@@ -357,8 +361,22 @@ class MedicineBackupService {
     return parsed;
   }
 
-  String _signature(String name, List<DoseSlotDraft> slots) {
+  String? _parseRecipient(dynamic value, int index) {
+    if (value == null) return null;
+    if (value is! String) {
+      throw DomainValidationException(
+        code: 'invalid_backup_format',
+        field: 'medicines[$index].recipient',
+        message: 'Recipient must be a string.',
+      );
+    }
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  String _signature(String name, String? recipient, List<DoseSlotDraft> slots) {
     final normalizedName = name.trim().toLowerCase();
+    final normalizedRecipient = (recipient ?? '').trim().toLowerCase();
     final sorted = List<DoseSlotDraft>.from(slots)
       ..sort((a, b) {
         final h = a.hour.compareTo(b.hour);
@@ -368,6 +386,6 @@ class MedicineBackupService {
         return a.quantity.compareTo(b.quantity);
       });
     final slotKey = sorted.map((s) => '${s.hour}:${s.minute}:${s.quantity}').join('|');
-    return '$normalizedName#$slotKey';
+    return '$normalizedName#$normalizedRecipient#$slotKey';
   }
 }
