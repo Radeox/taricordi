@@ -107,6 +107,20 @@ final medicinesStreamProvider = StreamProvider<List<MedicineWithSlots>>((ref) {
   return ref.watch(medicineRepositoryProvider).watchAllMedicines();
 });
 
+final lowStockMedicinesProvider = Provider<List<(MedicineWithSlots, StockStatus)>>((ref) {
+  final meds = ref.watch(medicinesStreamProvider).valueOrNull ?? const <MedicineWithSlots>[];
+  final stockService = ref.watch(stockServiceProvider);
+  final now = ref.read(clockProvider)();
+  final lowStock = <(MedicineWithSlots, StockStatus)>[];
+  for (final item in meds) {
+    final st = stockService.computeStockStatus(item, now: now);
+    if (st.isLowStock) {
+      lowStock.add((item, st));
+    }
+  }
+  return List<(MedicineWithSlots, StockStatus)>.unmodifiable(lowStock);
+});
+
 final reminderHealthProvider = FutureProvider<ReminderHealthStatus>((ref) {
   ref.watch(appSettingsStreamProvider);
   return ref.watch(reminderHealthServiceProvider).checkHealth();

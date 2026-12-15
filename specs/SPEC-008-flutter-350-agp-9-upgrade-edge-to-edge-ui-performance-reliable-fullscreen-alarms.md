@@ -1,7 +1,7 @@
 ---
 id: SPEC-008
 title: "Flutter 3.50 & AGP 9 Upgrade, Edge-to-Edge, UI Performance & Reliable Fullscreen Alarms"
-status: approved
+status: completed
 depends_on:
   - SPEC-007
 supersedes: null
@@ -10,9 +10,14 @@ refs:
   - specs/SPEC-004-liquid-glass-ui-navigation-lockscreen-reminder-overlay.md
   - specs/SPEC-006-single-active-alarm-popup-overduedelayed-alarm-merging.md
 created_at: 2026-12-15
-completed_at: null
-test_files: []
+completed_at: 2026-12-15
+test_files:
+  - tests/edge_to_edge_insets_test.dart
+  - tests/reliable_fullscreen_alarm_test.dart
+  - tests/toolchain_and_edge_to_edge_contract_test.dart
+  - tests/ui_performance_optimizations_test.dart
 ---
+
 
 
 # SPEC-008: Flutter 3.50 & AGP 9 Upgrade, Edge-to-Edge, UI Performance & Reliable Fullscreen Alarms

@@ -193,7 +193,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteMedicineConfirmTitle => 'Delete medicine?';
 
   @override
-  String get deleteMedicineConfirmBody => 'This will remove the medicine, its schedule, and its history.';
+  String get deleteMedicineConfirmBody =>
+      'This will remove the medicine, its schedule, and its history.';
 
   @override
   String get overdue => 'Overdue';
@@ -226,7 +227,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reRemindIntervalLabel => 'Re-remind on dismiss (minutes)';
 
   @override
-  String get reRemindHelper => 'Re-arms automatically if dismissed or swiped until confirmed or skipped';
+  String get reRemindHelper =>
+      'Re-arms automatically if dismissed or swiped until confirmed or skipped';
 
   @override
   String get appearanceSection => 'Appearance';

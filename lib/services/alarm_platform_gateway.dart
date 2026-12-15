@@ -23,6 +23,7 @@ abstract class AlarmPlatformGateway {
     List<AlarmPayload> upcomingAlarms = const [],
   });
   Future<void> cancelScheduledAlarm();
+  Future<void> setReminderMode(ReminderMode mode);
   Future<void> showLockscreenAlarm(ActiveReminderEvent event);
   Future<void> showStandardNotification(ActiveReminderEvent event);
   Future<void> cancelNotification(int notificationId);
@@ -40,6 +41,7 @@ class FakeAlarmPlatformGateway implements AlarmPlatformGateway {
   final List<AlarmPayload> scheduledAlarms = [];
   final List<List<AlarmPayload>> scheduledUpcomingAlarms = [];
   int cancelScheduledAlarmCount = 0;
+  final List<ReminderMode> syncedReminderModes = [];
   final List<ActiveReminderEvent> shownLockscreenAlarms = [];
   final List<ActiveReminderEvent> shownStandardNotifications = [];
   final List<int> cancelledNotificationIds = [];
@@ -114,6 +116,11 @@ class FakeAlarmPlatformGateway implements AlarmPlatformGateway {
   }
 
   @override
+  Future<void> setReminderMode(ReminderMode mode) async {
+    syncedReminderModes.add(mode);
+  }
+
+  @override
   Future<void> showLockscreenAlarm(ActiveReminderEvent event) async {
     shownLockscreenAlarms.add(event);
   }
@@ -176,6 +183,17 @@ class AndroidAlarmPlatformGateway implements AlarmPlatformGateway {
   @override
   Future<void> cancelScheduledAlarm() async {
     await _channel.invokeMethod<void>('cancelScheduledAlarm');
+  }
+
+  @override
+  Future<void> setReminderMode(ReminderMode mode) async {
+    try {
+      await _channel.invokeMethod<void>('setReminderMode', {
+        'reminderMode': mode.name,
+      });
+    } on MissingPluginException {
+      // Ignore in headless/non-Android environments.
+    }
   }
 
   @override

@@ -53,7 +53,11 @@ class TaricordiAlarmReceiver : BroadcastReceiver() {
                         try {
                             wakeLock.acquire(5_000L)
                             val triggerResult = AlarmHelper.prepareAlarmTriggeredInBackground(context, payloadJson)
-                            AlarmHelper.showNotificationFromPayload(context, triggerResult.displayPayloadJson)
+                            AlarmHelper.showNotificationFromPayload(
+                                context,
+                                triggerResult.displayPayloadJson,
+                                attemptDirectLaunch = true
+                            )
                             AlarmHelper.scheduleFallbackReRemindIfNeeded(context, triggerResult)
                         } finally {
                             if (wakeLock.isHeld) {

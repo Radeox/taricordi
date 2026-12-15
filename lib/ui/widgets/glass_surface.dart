@@ -81,24 +81,19 @@ class GlassSurface extends StatelessWidget {
       gradient: fillGradient,
       borderRadius: radius,
       border: Border.all(color: borderColor, width: borderWidth),
+      boxShadow: [
+        BoxShadow(
+          color: shadowColor,
+          blurRadius: useBackdropBlur ? 18 : 12,
+          offset: Offset(0, useBackdropBlur ? 8 : 6),
+        ),
+      ],
     );
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: shadowColor,
-            blurRadius: useBackdropBlur ? 18 : 12,
-            offset: Offset(0, useBackdropBlur ? 8 : 6),
-          ),
-        ],
-      ),
-      child: Container(
-        padding: padding,
-        decoration: surfaceDecoration,
-        child: child,
-      ),
+    return Container(
+      padding: padding,
+      decoration: surfaceDecoration,
+      child: child,
     );
   }
 }

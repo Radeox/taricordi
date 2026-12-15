@@ -14,13 +14,14 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
+import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     companion object {
         const val CHANNEL_NAME = "it.radeox.taricordi/alarms"
         const val SYSTEM_CHANNEL_NAME = "it.radeox.taricordi/system"
@@ -51,6 +52,7 @@ class MainActivity : FlutterActivity() {
     private var pendingImportResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val fromLockscreenAlarm = intent?.getBooleanExtra(EXTRA_FROM_LOCKSCREEN_ALARM, false) == true
         updateLockscreenDisplay(fromLockscreenAlarm)
@@ -160,7 +162,16 @@ class MainActivity : FlutterActivity() {
                     val title = call.argument<String>("title") ?: "Taricordi"
                     val body = call.argument<String>("body") ?: ""
                     val payloadJson = call.argument<String>("payloadJson") ?: "{}"
+                    updateLockscreenDisplay(false)
                     AlarmHelper.showStandardReminderNotification(this, id, title, body, payloadJson)
+                    result.success(null)
+                }
+                "setReminderMode" -> {
+                    val mode = call.argument<String>("reminderMode") ?: "lockscreenPopup"
+                    AlarmHelper.saveReminderMode(this, mode)
+                    if (mode == "notification") {
+                        updateLockscreenDisplay(false)
+                    }
                     result.success(null)
                 }
                 "cancelNotification" -> {

@@ -67,8 +67,10 @@ class MedicineDetailScreen extends ConsumerWidget {
     final med = item.medicine;
     final unitText = localizedUnitLabel(l10n, med.unit, med.customUnitLabel);
 
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
       children: [
         GlassSurface(
           padding: const EdgeInsets.all(16),

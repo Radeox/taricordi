@@ -226,6 +226,8 @@ class _AmbientCloudPainter extends CustomPainter {
   final ValueNotifier<double> progress;
   final Brightness brightness;
   final List<_CloudBlobConfig> blobs;
+  final Paint _bgPaint = Paint();
+  final Paint _blobPaint = Paint();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -236,7 +238,8 @@ class _AmbientCloudPainter extends CustomPainter {
         isDark ? AmbientCloudPalette.darkColors : AmbientCloudPalette.lightColors;
 
     final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..color = baseColor);
+    _bgPaint.color = baseColor;
+    canvas.drawRect(rect, _bgPaint);
 
     final t = progress.value * math.pi * 2;
     final shortestSide = size.shortestSide;
@@ -250,18 +253,17 @@ class _AmbientCloudPainter extends CustomPainter {
       final radius = shortestSide * blob.radiusFactor;
       final peakAlpha = basePeakOpacity * blob.opacityScale;
 
-      final paint = Paint()
-        ..shader = RadialGradient(
-          colors: [
-            color.withValues(alpha: peakAlpha),
-            color.withValues(alpha: peakAlpha * 0.58),
-            color.withValues(alpha: peakAlpha * 0.18),
-            color.withValues(alpha: 0.0),
-          ],
-          stops: const [0.0, 0.40, 0.74, 1.0],
-        ).createShader(Rect.fromCircle(center: center, radius: radius));
+      _blobPaint.shader = RadialGradient(
+        colors: [
+          color.withValues(alpha: peakAlpha),
+          color.withValues(alpha: peakAlpha * 0.58),
+          color.withValues(alpha: peakAlpha * 0.18),
+          color.withValues(alpha: 0.0),
+        ],
+        stops: const [0.0, 0.40, 0.74, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
 
-      canvas.drawCircle(center, radius, paint);
+      canvas.drawCircle(center, radius, _blobPaint);
     }
   }
 

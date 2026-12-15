@@ -55,6 +55,9 @@ class ReminderCoordinator {
 
   Future<bool> resyncNextAlarm({DateTime? now}) async {
     final referenceNow = (now ?? DateTime.now()).toLocal();
+    final settings = await _settingsRepo.getSettings();
+    await _gateway.setReminderMode(settings.reminderMode);
+
     final overdueToday = await _scheduleEngine.getOverdueDosesForDay(now: referenceNow);
     final upcomingGroups = await _scheduleEngine.getUpcomingPendingDoseGroups(
       after: referenceNow,
@@ -67,7 +70,6 @@ class ReminderCoordinator {
       return true;
     }
 
-    final settings = await _settingsRepo.getSettings();
     late final DateTime targetDueAt;
     late final List<ScheduledDose> targetDoses;
     late final List<ScheduledDoseGroup> remainingUpcomingGroups;

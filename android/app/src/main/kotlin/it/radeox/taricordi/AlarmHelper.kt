@@ -20,6 +20,7 @@ object AlarmHelper {
     private const val KEY_UPCOMING_ALARMS_JSON = "upcoming_alarms_json"
     private const val KEY_PENDING_ACTIONS = "pending_notification_actions"
     private const val KEY_ACTIVE_NOTIFICATION_ID = "active_notification_id"
+    private const val KEY_REMINDER_MODE = "reminder_mode"
 
     fun ensureNotificationChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -90,6 +91,7 @@ object AlarmHelper {
         )
         am.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMillis, showPi), pi)
         savePersistedAlarm(context, triggerAtMillis, payloadJson)
+        saveReminderMode(context, parsePayloadMetadata(payloadJson).reminderMode)
         if (upcomingAlarms != null) {
             saveUpcomingAlarms(context, upcomingAlarms)
         }
@@ -111,10 +113,39 @@ object AlarmHelper {
         clearUpcomingAlarms(context)
     }
 
-    fun showNotificationFromPayload(context: Context, payloadJson: String) {
+    fun saveReminderMode(context: Context, reminderMode: String) {
+        val normalized = if (reminderMode == "notification") "notification" else "lockscreenPopup"
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_REMINDER_MODE, normalized).apply()
+    }
+
+    fun loadReminderMode(context: Context): String? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_REMINDER_MODE, null)
+    }
+
+    fun resolveEffectiveReminderMode(persistedMode: String?, payloadMode: String?): String {
+        if (persistedMode == "notification" || persistedMode == "lockscreenPopup") {
+            return persistedMode
+        }
+        if (payloadMode == "notification" || payloadMode == "lockscreenPopup") {
+            return payloadMode
+        }
+        return "lockscreenPopup"
+    }
+
+    fun showNotificationFromPayload(
+        context: Context,
+        payloadJson: String,
+        attemptDirectLaunch: Boolean = false
+    ) {
         ensureNotificationChannels(context)
         val parsed = parsePayloadMetadata(payloadJson)
-        if (parsed.reminderMode == "notification") {
+        val effectiveMode = resolveEffectiveReminderMode(
+            loadReminderMode(context),
+            parsed.reminderMode
+        )
+        if (effectiveMode == "notification") {
             showStandardReminderNotification(
                 context = context,
                 notificationId = parsed.notificationId,
@@ -129,7 +160,8 @@ object AlarmHelper {
                 title = parsed.title,
                 body = parsed.body,
                 payloadJson = payloadJson,
-                alreadyNotified = true
+                alreadyNotified = true,
+                attemptDirectLaunch = attemptDirectLaunch
             )
         }
     }
@@ -140,11 +172,15 @@ object AlarmHelper {
         title: String,
         body: String,
         payloadJson: String,
-        alreadyNotified: Boolean = true
+        alreadyNotified: Boolean = true,
+        attemptDirectLaunch: Boolean = false
     ) {
         ensureNotificationChannels(context)
         val fullScreenIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
             putExtra(MainActivity.EXTRA_PAYLOAD_JSON, payloadJson)
             putExtra(MainActivity.EXTRA_NOTIFICATION_ID, notificationId)
             putExtra(MainActivity.EXTRA_FROM_LOCKSCREEN_ALARM, true)
@@ -223,12 +259,21 @@ object AlarmHelper {
                 ).build()
             )
             .setDeleteIntent(deletePi)
+            .setOngoing(true)
             .setAutoCancel(false)
             .build()
 
         replaceActiveNotificationId(context, notificationId)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(notificationId, notification)
+
+        if (attemptDirectLaunch && !MainActivity.isForeground) {
+            try {
+                context.startActivity(fullScreenIntent)
+            } catch (_: Exception) {
+                // OS/OEM blocked background activity launch; posted fullScreenIntent notification serves as fallback.
+            }
+        }
     }
 
     fun showStandardReminderNotification(

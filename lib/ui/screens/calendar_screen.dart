@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -18,27 +20,15 @@ class CalendarScreen extends ConsumerStatefulWidget {
 }
 
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
-  bool _resolvedExpanded = true;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final selectedDate = ref.watch(selectedDateProvider);
     final now = ref.read(clockProvider)();
     final today = DateTime(now.year, now.month, now.day);
-    final medicinesAsync = ref.watch(medicinesStreamProvider);
+    final lowStockItems = ref.watch(lowStockMedicinesProvider);
     final dosesAsync = ref.watch(dosesForSelectedDateProvider);
-    final stockService = ref.watch(stockServiceProvider);
     final scheduleEngine = ref.watch(scheduleEngineProvider);
-
-    final lowStockItems = <(MedicineWithSlots, StockStatus)>[];
-    final meds = medicinesAsync.valueOrNull ?? const <MedicineWithSlots>[];
-    for (final item in meds) {
-      final st = stockService.computeStockStatus(item, now: now);
-      if (st.isLowStock) {
-        lowStockItems.add((item, st));
-      }
-    }
 
     final monday = selectedDate.subtract(Duration(days: selectedDate.weekday - 1));
     final weekDays = List.generate(7, (i) => DateTime(monday.year, monday.month, monday.day + i));
@@ -230,35 +220,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   ],
                   if (resolvedDoses.isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    InkWell(
-                      key: const Key('resolved_section_toggle'),
-                      onTap: () => setState(() => _resolvedExpanded = !_resolvedExpanded),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                        child: Row(
-                          children: [
-                            Text(
-                              '${l10n.resolvedTasks} (${resolvedDoses.length})',
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                            const Spacer(),
-                            Icon(
-                              _resolvedExpanded
-                                  ? Icons.keyboard_arrow_up_rounded
-                                  : Icons.keyboard_arrow_down_rounded,
-                            ),
-                          ],
-                        ),
-                      ),
+                    _ResolvedDosesSection(
+                      resolvedDoses: resolvedDoses,
+                      onUndo: _undoDose,
                     ),
-                    if (_resolvedExpanded)
-                      for (final dose in resolvedDoses) ...[
-                        _ResolvedDoseCard(
-                          dose: dose,
-                          onUndo: () => _undoDose(dose),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
                   ],
                 ],
               );
@@ -299,12 +264,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       context: context,
       isScrollControlled: true,
       builder: (ctx) {
+        final bottomInset = math.max(
+          MediaQuery.viewInsetsOf(ctx).bottom,
+          MediaQuery.viewPaddingOf(ctx).bottom,
+        );
         return Padding(
           padding: EdgeInsets.fromLTRB(
             20,
             20,
             20,
-            20 + MediaQuery.of(ctx).viewInsets.bottom,
+            20 + bottomInset,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -718,6 +687,63 @@ class _DoseNoteRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+
+class _ResolvedDosesSection extends StatefulWidget {
+  const _ResolvedDosesSection({
+    required this.resolvedDoses,
+    required this.onUndo,
+  });
+
+  final List<ScheduledDose> resolvedDoses;
+  final Future<void> Function(ScheduledDose dose) onUndo;
+
+  @override
+  State<_ResolvedDosesSection> createState() => _ResolvedDosesSectionState();
+}
+
+class _ResolvedDosesSectionState extends State<_ResolvedDosesSection> {
+  bool _expanded = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          key: const Key('resolved_section_toggle'),
+          onTap: () => setState(() => _expanded = !_expanded),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            child: Row(
+              children: [
+                Text(
+                  '${l10n.resolvedTasks} (${widget.resolvedDoses.length})',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const Spacer(),
+                Icon(
+                  _expanded
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_down_rounded,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_expanded)
+          for (final dose in widget.resolvedDoses) ...[
+            _ResolvedDoseCard(
+              dose: dose,
+              onUndo: () => widget.onUndo(dose),
+            ),
+            const SizedBox(height: 8),
+          ],
+      ],
     );
   }
 }

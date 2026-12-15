@@ -193,7 +193,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get deleteMedicineConfirmTitle => 'Eliminare il farmaco?';
 
   @override
-  String get deleteMedicineConfirmBody => 'Verranno eliminati il farmaco, la programmazione e lo storico.';
+  String get deleteMedicineConfirmBody =>
+      'Verranno eliminati il farmaco, la programmazione e lo storico.';
 
   @override
   String get overdue => 'In ritardo';
@@ -226,7 +227,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get reRemindIntervalLabel => 'Ripeti se chiuso/ignorato (minuti)';
 
   @override
-  String get reRemindHelper => 'Si riattiva automaticamente finché non confermi o salti';
+  String get reRemindHelper =>
+      'Si riattiva automaticamente finché non confermi o salti';
 
   @override
   String get appearanceSection => 'Aspetto';
@@ -256,7 +258,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get permissionsSection => 'Permessi dispositivo';
 
   @override
-  String get healthWarningTitle => 'I tuoi promemoria potrebbero non funzionare';
+  String get healthWarningTitle =>
+      'I tuoi promemoria potrebbero non funzionare';
 
   @override
   String healthWarningProgress(int resolved, int total) {
